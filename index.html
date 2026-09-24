@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi CAT CPNS Bagian 25</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; margin: 0; height: 100dvh; display: flex; flex-direction: column; }
+        .header-bkn { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .progress-bar-container { flex-grow: 1; margin: 0 40px; display: flex; flex-direction: column; align-items: flex-end; }
+        .progress-bar-bg { width: 100%; height: 8px; background-color: rgba(255,255,255,0.25); border-radius: 9999px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background-color: #facc15; width: 0%; transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
+        .timer-bkn-container { background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 4px 10px; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        @keyframes flipHourglass { 0%,25%{transform:rotate(0deg);} 40%,75%{transform:rotate(180deg);} 90%,100%{transform:rotate(360deg);} }
+        .animate-hourglass { animation: flipHourglass 4s infinite ease-in-out; transform-origin:center; color:#2563eb; }
+        .timer-bkn-text { color:#dc2626; font-weight:800; font-size:1.1rem; line-height:1; letter-spacing:0.5px; }
+        .btn-selesai-header { background-color:#ef4444; color:white; padding:6px 14px; border-radius:9999px; font-weight:700; font-size:0.85rem; transition:all .2s; box-shadow:0 4px 6px -1px rgba(239,68,68,0.4); }
+        .btn-selesai-header:hover { background-color:#b91c1c; transform:translateY(-1px); }
+        #exam-container { display:flex; flex-direction:column; flex-grow:1; overflow:hidden; }
+        .main-content-wrapper { display:flex; flex-grow:1; overflow:hidden; }
+        .sidebar-nav { width:300px; flex-shrink:0; background-color:#f1f5f9; display:flex; flex-direction:column; padding:20px 16px; height:100%; border-right:1px solid #e2e8f0; order:1; }
+        .nav-grid-wrapper { background-color:white; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,0.05); padding:16px 12px; overflow-y:auto; flex-grow:1; border:1px solid #e2e8f0; }
+        .nav-grid-bkn { display:grid; grid-template-columns:repeat(auto-fill,minmax(42px,1fr)); gap:8px; }
+        .nav-btn-bkn { height:42px; width:100%; border-radius:8px; border:1px solid #ef4444; font-weight:700; font-size:14px; cursor:pointer; color:white; display:flex; align-items:center; justify-content:center; background-color:#ef4444; transition:all .15s; }
+        .nav-btn-bkn:hover { background-color:#dc2626; }
+        .nav-btn-bkn.answered { background-color:#10b981; border-color:#10b981; }
+        .nav-btn-bkn.answered:hover { background-color:#059669; }
+        .nav-btn-bkn.current { background-color:#facc15; color:#1e293b; border-color:#facc15; box-shadow:0 0 0 3px rgba(250,204,21,0.35); }
+        .question-area { flex-grow:1; padding:32px 48px; overflow-y:auto; background-color:white; display:flex; flex-direction:column; order:2; }
+        .question-box { background-color:#f8fafc; border:1px solid #e2e8f0; border-left:5px solid #3b82f6; padding:24px; border-radius:12px; margin-bottom:24px; font-size:1.1rem; line-height:1.75; color:#1e293b; }
+        .options-list { display:flex; flex-direction:column; gap:14px; }
+        .option-item { display:flex; align-items:flex-start; padding:16px 20px; border:1.5px solid #e2e8f0; border-radius:12px; cursor:pointer; transition:all .2s cubic-bezier(0.4,0,0.2,1); }
+        .option-item:hover { background-color:#f8fafc; border-color:#cbd5e1; transform:translateX(4px); }
+        .option-item input[type="radio"] { display:none; }
+        .option-letter { width:32px; height:32px; border-radius:50%; background-color:#e2e8f0; color:#475569; display:flex; align-items:center; justify-content:center; font-weight:700; margin-right:18px; flex-shrink:0; transition:all .2s; margin-top:2px; }
+        .option-text { font-size:1.02rem; color:#334155; line-height:1.5; flex-grow:1; }
+        .option-item.selected { border-color:#3b82f6; background-color:#eff6ff; box-shadow:0 4px 6px -1px rgba(59,130,246,0.1); }
+        .option-item.selected .option-letter { background-color:#3b82f6; color:white; }
+        .action-buttons { display:flex; flex-direction:row; gap:16px; margin-top:24px; }
+        .btn-simpan, .btn-lewatkan { flex:1; justify-content:center; white-space:nowrap; }
+        .result-progress-container { width:100%; background-color:#e2e8f0; border-radius:9999px; height:10px; margin-top:12px; position:relative; overflow:hidden; }
+        .result-passing-line { position:absolute; top:0; bottom:0; width:2px; background-color:#ef4444; z-index:10; }
+        .fig-badge { background:#0ea5e9; color:white; font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; display:inline-block; margin-bottom:8px; letter-spacing:.05em; }
+        @media (max-width:1024px){ .sidebar-nav{width:250px;} .question-area{padding:24px;} .progress-bar-container{margin:0 20px;} }
+        @media (max-width:768px){
+            .main-content-wrapper{flex-direction:column;}
+            .sidebar-nav{width:100%;height:auto;max-height:135px;border-right:none;border-top:1px solid #e2e8f0;padding:6px 12px;order:2;}
+            .nav-grid-wrapper{padding:6px 8px;}
+            .question-area{padding:16px;order:1;}
+            .nav-grid-bkn{grid-template-columns:repeat(auto-fill,minmax(28px,1fr));gap:4px;}
+            .nav-btn-bkn{height:28px;font-size:11px;border-radius:4px;border-width:1px;}
+            .header-bkn{flex-wrap:wrap;padding:12px 16px;gap:12px;}
+            .header-title-area{width:100%;}
+            .progress-bar-container{margin:0;width:100%;align-items:flex-start;order:3;margin-top:4px;}
+            .header-actions{width:100%;justify-content:space-between;order:2;}
+            .action-buttons{flex-direction:row;gap:8px;padding-top:24px;}
+            .btn-simpan,.btn-lewatkan{width:50%;justify-content:center;padding:10px 8px;font-size:.9rem;}
+            .legend-container{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px;padding-top:4px;border-top:1px solid #e2e8f0;}
+            .legend-item{margin-bottom:0!important;}
+            .legend-item span{font-size:10px;}
+            .legend-item div{width:12px;height:12px;}
+        }
+        @media (max-width:480px){
+            .timer-bkn-container{padding:3px 8px;gap:6px;}
+            .timer-bkn-text{font-size:.95rem;}
+            .btn-selesai-header{font-size:.75rem;padding:5px 10px;}
+            .question-box{padding:16px;font-size:1rem;}
+            .option-item{padding:10px 12px;}
+            .option-letter{width:26px;height:26px;font-size:.9rem;margin-right:12px;}
+            .option-text{font-size:.9rem;}
+            .sidebar-nav{max-height:115px;padding:4px 8px;}
+            .nav-grid-bkn{grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px;}
+            .nav-btn-bkn{height:24px;font-size:10px;border-radius:4px;border-width:1px;}
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc]">
+
+    <!-- HALAMAN INFO -->
+    <div id="info-page" class="min-h-screen flex flex-col bg-gray-100">
+        <header class="bg-[#1e3a8a] text-white py-3 px-6 flex flex-col md:flex-row justify-between items-center shadow-md">
+            <div class="flex items-center gap-3 mb-2 md:mb-0">
+                <svg viewBox="0 0 100 100" class="w-10 h-10">
+                    <circle cx="50" cy="50" r="46" fill="#facc15" />
+                    <path d="M50 20 L30 35 L50 50 L70 35 Z" fill="#1e3a8a"/>
+                    <path d="M30 45 L50 60 L70 45 L70 50 L50 65 L30 50 Z" fill="#1e3a8a"/>
+                </svg>
+                <div>
+                    <div class="flex items-baseline leading-none mb-1"><span class="text-white font-black text-lg tracking-tight">tescpns</span><span class="text-orange-400 font-black text-lg tracking-tight">.online</span></div>
+                    <h1 class="text-md font-bold tracking-wider uppercase">Simulasi CAT CPNS Bagian 25</h1>
+                    <p class="text-xs text-blue-200">Format SKD 110 Soal tescpns.online</p>
+                </div>
+            </div>
+        </header>
+        <div class="bg-red-700 text-white text-center text-sm md:text-base font-bold px-4 py-3 leading-snug shrink-0">
+            ⚠️ Dilarang memfoto, merekam, menyalin, dan/atau menyebarluaskan soal maupun pembahasan ujian ini dalam bentuk apa pun kepada pihak lain. Pelanggaran atas ketentuan ini dapat dikenakan sanksi sesuai Undang-Undang Nomor 28 Tahun 2014 tentang Hak Cipta dan Undang-Undang Informasi dan Transaksi Elektronik (ITE) yang berlaku.
+            <div class="text-[11px] md:text-xs font-semibold text-red-100 mt-1">© tescpns.online — Hak Cipta Dilindungi Undang-Undang. Seluruh soal dan pembahasan adalah milik tescpns.online.</div>
+        </div>
+
+
+        <main class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 flex flex-col bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
+                    <div class="bg-blue-600 text-white font-bold py-4 px-5 flex items-center gap-2">📋 Detail Simulasi SKD CPNS</div>
+                    <div class="p-6 flex-grow flex flex-col justify-between">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider border-b pb-2 mb-4">Informasi Ujian</h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between text-sm"><span class="text-gray-500">⏳ Durasi</span><span class="font-bold text-gray-800">100 menit</span></div>
+                                    <div class="flex items-center justify-between text-sm"><span class="text-gray-500">📋 Total Soal</span><span class="font-bold text-gray-800">110 soal</span></div>
+                                    <div class="flex items-center justify-between text-sm"><span class="text-gray-500">🏆 Passing Grade</span><span class="font-bold text-gray-800">311</span></div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider border-b pb-2 mb-4">Komposisi Soal</h3>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between text-xs md:text-sm"><span class="text-gray-700 font-medium">TWK (Ambang 65)</span><span class="bg-violet-100 text-violet-700 font-bold px-2.5 py-1 rounded">30 Soal</span></div>
+                                    <div class="flex items-center justify-between text-xs md:text-sm"><span class="text-gray-700 font-medium">TIU (Ambang 80)</span><span class="bg-sky-100 text-sky-700 font-bold px-2.5 py-1 rounded">35 Soal</span></div>
+                                    <div class="flex items-center justify-between text-xs md:text-sm"><span class="text-gray-700 font-medium">TKP (Ambang 166)</span><span class="bg-amber-100 text-amber-700 font-bold px-2.5 py-1 rounded">45 Soal</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4">
+                    <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                        <div class="bg-yellow-500 text-white font-bold py-3.5 px-5 flex items-center gap-2">⚠️ Perhatian Penting</div>
+                        <div class="p-5 text-sm space-y-3.5 text-gray-700">
+                            <div class="flex gap-2 items-start"><span class="text-green-600 font-bold">✓</span><p>Siapkan kertas coretan untuk soal TIU.</p></div>
+                            <div class="flex gap-2 items-start"><span class="text-sky-600 font-bold">📶</span><p>Pastikan Anda memiliki koneksi internet yang stabil dan lancar selama ujian berlangsung, karena koneksi yang terputus dapat menyebabkan jawaban gagal tersimpan.</p></div>
+                            <div class="flex gap-2 items-start"><span class="text-yellow-600 font-bold">⏳</span><p>Waktu 100 menit berjalan tanpa jeda. Jika habis, ujian otomatis terkirim.</p></div>
+                            <div class="flex gap-2 items-start border-t pt-4 mt-4"><span class="text-blue-600 font-bold">ℹ️</span><p class="font-bold text-gray-800 text-sm">Petunjuk Navigasi Warna:</p></div>
+                            <div class="space-y-2 pl-6 mt-2">
+                                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded bg-[#10b981]"></div><span class="text-xs">Hijau: Sudah Dijawab</span></div>
+                                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded bg-[#facc15]"></div><span class="text-xs">Kuning: Posisi Soal Aktif</span></div>
+                                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded bg-[#ef4444]"></div><span class="text-xs">Merah: Belum Dijawab</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5 flex flex-col gap-3">
+                        <table class="w-full text-sm mb-1">
+                            <tbody>
+                                <tr>
+                                    <td class="py-2 pr-3 font-semibold text-gray-700 whitespace-nowrap align-middle">Nama Peserta</td>
+                                    <td class="py-2 w-full">
+                                        <input type="text" id="input-nama-peserta" placeholder="Contoh: Ali Saefudin" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <p class="text-[11px] text-gray-400 mt-1">Silakan masukkan nama lengkap Anda sebelum memulai ujian.</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <button id="btn-mulai-ujian-sekarang" class="w-full bg-[#10b981] hover:bg-[#059669] text-white font-bold py-4 px-4 rounded-xl shadow-md transition duration-250 flex items-center justify-center gap-2 text-lg">▶ MULAI UJIAN</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- HALAMAN UJIAN -->
+    <div id="exam-container" class="hidden">
+        <header class="header-bkn">
+            <div class="header-title-area">
+                <h1 class="font-bold tracking-wide">Simulasi CAT SKD CPNS</h1>
+                <p class="text-blue-200 text-sm">Peserta: <span class="user-name-placeholder font-semibold text-white">Peserta</span></p>
+            </div>
+            <div class="progress-bar-container hidden md:flex">
+                <div class="progress-text text-sm font-bold mb-1"><span id="dijawab-count-header" class="text-yellow-300">0</span> / <span id="total-soal-header">110</span> Dijawab</div>
+                <div class="progress-bar-bg"><div id="progress-fill" class="progress-bar-fill"></div></div>
+            </div>
+            <div class="header-actions flex gap-4 items-center">
+                <div class="timer-bkn-container">
+                    <div class="timer-icon-wrapper">
+                        <svg class="animate-hourglass" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+                        </svg>
+                    </div>
+                    <div class="timer-text-group flex flex-col">
+                        <span class="text-[9px] font-bold text-red-500 leading-none">SISA WAKTU</span>
+                        <span id="timer-bkn-text" class="timer-bkn-text">100:00</span>
+                    </div>
+                </div>
+                <button id="finish-btn-header" class="btn-selesai-header">Selesai Ujian</button>
+            </div>
+        </header>
+
+        <div class="main-content-wrapper">
+            <aside class="sidebar-nav">
+                <div class="nav-grid-wrapper flex flex-col">
+                    <div id="nav-grid-bkn" class="nav-grid-bkn flex-grow overflow-y-auto"></div>
+                    <div class="legend-container mt-4 pt-3 border-t border-slate-200 shrink-0">
+                        <div class="flex items-center gap-2.5 mb-2 legend-item"><div class="w-5 h-5 rounded-full bg-[#10b981]"></div><span class="text-sm font-medium text-slate-700">Sudah Dijawab</span></div>
+                        <div class="flex items-center gap-2.5 mb-2 legend-item"><div class="w-5 h-5 rounded-full bg-[#facc15]"></div><span class="text-sm font-medium text-slate-700">Soal Aktif</span></div>
+                        <div class="flex items-center gap-2.5 legend-item"><div class="w-5 h-5 rounded-full bg-[#ef4444]"></div><span class="text-sm font-medium text-slate-700">Belum Dijawab</span></div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="question-area">
+                <div class="mb-4">
+                    <h2 id="soal-number-title" class="text-xl md:text-2xl font-extrabold text-gray-800 mb-2">Soal 1 dari 110</h2>
+                    <span id="soal-category-badge" class="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold inline-block">Memuat Kategori...</span>
+                </div>
+                <div class="question-box"><div id="question-text" class="m-0">Memuat soal...</div></div>
+                <div id="options-container" class="options-list"></div>
+                <div class="action-buttons">
+                    <button id="btn-simpan" class="btn-simpan bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl flex items-center gap-2 transition shadow-md">Simpan dan Lanjutkan</button>
+                    <button id="btn-lewatkan" class="btn-lewatkan bg-white text-red-600 border border-red-200 hover:bg-red-50 font-bold py-3 px-6 rounded-xl transition">Lewati Soal Ini</button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- HALAMAN HASIL -->
+    <div id="result-page" class="hidden min-h-screen bg-slate-50 flex flex-col">
+        <header class="bg-[#0f172a] text-white py-4 px-6 flex justify-between items-center shadow-lg shrink-0">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl md:text-3xl">📊</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black tracking-wide text-white">Rapor & Analisis Prediksi Kelulusan</h1>
+                    <p class="text-xs text-slate-400">Peserta: <span class="user-name-placeholder text-white font-semibold">Peserta</span></p>
+                </div>
+            </div>
+            <div class="flex gap-2"><button onclick="window.location.reload();" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition shadow-md">Ulangi Simulasi</button></div>
+        </header>
+
+        <main class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full space-y-8 overflow-y-auto">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-100 pb-6 md:pb-0 md:pr-6 relative">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Skor Kumulatif</p>
+                    <span id="app-total-score" class="text-6xl font-black text-[#1e3a8a] my-2">0</span>
+                    <span class="text-xs text-slate-400 mb-2">Target Aman: 311 - 550</span>
+                    <span id="app-overall-badge" class="px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wide uppercase text-center w-full">TIDAK MEMENUHI</span>
+                </div>
+                <div class="flex flex-col p-4 bg-violet-50 rounded-xl border border-violet-100 justify-center">
+                    <div class="flex justify-between items-end mb-1">
+                        <div><span class="text-[10px] font-bold text-violet-500 uppercase">Wawasan Kebangsaan</span><div class="text-3xl font-black text-violet-900" id="app-score-twk">0</div></div>
+                        <span id="app-status-twk" class="font-extrabold mb-1">GAGAL</span>
+                    </div>
+                    <div class="result-progress-container bg-violet-200"><div id="bar-twk" class="progress-bar-fill bg-violet-600" style="width:0%"></div><div class="result-passing-line" style="left:43.33%"></div></div>
+                    <div class="flex justify-between text-[10px] text-violet-500 mt-1 font-semibold"><span>Min: 65</span><span>Maks: 150</span></div>
+                </div>
+                <div class="flex flex-col p-4 bg-sky-50 rounded-xl border border-sky-100 justify-center">
+                    <div class="flex justify-between items-end mb-1">
+                        <div><span class="text-[10px] font-bold text-sky-500 uppercase">Intelegensia Umum</span><div class="text-3xl font-black text-sky-900" id="app-score-tiu">0</div></div>
+                        <span id="app-status-tiu" class="font-extrabold mb-1">GAGAL</span>
+                    </div>
+                    <div class="result-progress-container bg-sky-200"><div id="bar-tiu" class="progress-bar-fill bg-sky-600" style="width:0%"></div><div class="result-passing-line" style="left:45.71%"></div></div>
+                    <div class="flex justify-between text-[10px] text-sky-500 mt-1 font-semibold"><span>Min: 80</span><span>Maks: 175</span></div>
+                </div>
+                <div class="flex flex-col p-4 bg-amber-50 rounded-xl border border-amber-100 justify-center">
+                    <div class="flex justify-between items-end mb-1">
+                        <div><span class="text-[10px] font-bold text-amber-600 uppercase">Karakteristik Pribadi</span><div class="text-3xl font-black text-amber-900" id="app-score-tkp">0</div></div>
+                        <span id="app-status-tkp" class="font-extrabold mb-1">GAGAL</span>
+                    </div>
+                    <div class="result-progress-container bg-amber-200"><div id="bar-tkp" class="progress-bar-fill bg-amber-500" style="width:0%"></div><div class="result-passing-line" style="left:73.78%"></div></div>
+                    <div class="flex justify-between text-[10px] text-amber-600 mt-1 font-semibold"><span>Min: 166</span><span>Maks: 225</span></div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                    <div><h3 class="text-lg font-bold text-slate-800">Bedah Soal & Kunci Jawaban</h3><p class="text-xs text-slate-500">Gunakan filter untuk meninjau kelemahan Anda</p></div>
+                    <div class="flex flex-wrap gap-2" id="explanation-filters">
+                        <button data-filter="all" class="filter-btn active px-4 py-1.5 rounded-lg text-xs font-bold transition bg-[#1e3a8a] text-white">Semua</button>
+                        <button data-filter="correct" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Benar</button>
+                        <button data-filter="incorrect" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Salah</button>
+                        <button data-filter="twk" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">TWK</button>
+                        <button data-filter="tiu" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">TIU</button>
+                        <button data-filter="tkp" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">TKP</button>
+                    </div>
+                </div>
+                <div id="explanation-feed-list" class="space-y-6"></div>
+            </div>
+        </main>
+    </div>
+
+    <div id="custom-alert" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 hidden z-[100] backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-left border border-slate-100 transform transition-all">
+            <div class="flex justify-between items-center border-b pb-3 mb-4"><h3 class="text-lg font-black text-slate-800">INFORMASI SISTEM</h3><button id="close-alert-btn" class="text-slate-400 hover:text-red-500 text-2xl font-bold leading-none">&times;</button></div>
+            <p id="unanswered-count" class="text-red-600 font-bold mb-2"></p>
+            <p id="custom-alert-message" class="text-slate-600 mb-6 text-sm leading-relaxed"></p>
+            <div id="custom-alert-buttons" class="flex justify-end gap-3"></div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // ===================== SVG HELPER BARU (BAGIAN 12) — POLA 100% BERBEDA DARI BAGIAN SEBELUMNYA =====================
+    function figIntro(txt) { return '<div class="fig-badge">🖼️ SOAL FIGURAL BERGAMBAR</div><div style="margin-bottom:6px;">' + txt + '</div>'; }
+    function row(items) { return '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;">' + items.join('') + '</div>'; }
+    function labeledRow(items, labels) {
+        let out = '<div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:10px 0;">';
+        for (let i = 0; i < items.length; i++) {
+            out += '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;">' + items[i] + '<span style="font-weight:700;font-size:12px;color:#475569;">' + labels[i] + '</span></div>';
+        }
+        return out + '</div>';
+    }
+    function qMark() { return '<span style="font-size:30px;font-weight:800;color:#dc2626;display:inline-flex;align-items:center;padding:0 4px;">?</span>'; }
+    function poly(sides, fill, rotate, size) {
+        rotate = rotate === undefined ? -90 : rotate; size = size || 33;
+        const cx = 50, cy = 50; let pts = [];
+        for (let i = 0; i < sides; i++) {
+            const angle = rotate + i * (360 / sides); const rad = angle * Math.PI / 180;
+            pts.push((cx + size * Math.cos(rad)).toFixed(1) + "," + (cy + size * Math.sin(rad)).toFixed(1));
+        }
+        return '<svg viewBox="0 0 100 100" width="62" height="62"><polygon points="' + pts.join(' ') + '" fill="' + fill + '" stroke="#1e293b" stroke-width="2.5"/></svg>';
+    }
+    function triOnly() { return '<svg viewBox="0 0 100 100" width="62" height="62"><polygon points="50,18 82,78 18,78" fill="none" stroke="#1e293b" stroke-width="3"/></svg>'; }
+    function squareOnly() { return '<svg viewBox="0 0 100 100" width="62" height="62"><rect x="18" y="18" width="64" height="64" fill="none" stroke="#1e293b" stroke-width="3"/></svg>'; }
+    function clockHands(hour, minute) {
+        const hRad = ((hour % 12) * 30 + minute * 0.5 - 90) * Math.PI / 180;
+        const mRad = (minute * 6 - 90) * Math.PI / 180;
+        const hx = (50 + 20 * Math.cos(hRad)).toFixed(1), hy = (50 + 20 * Math.sin(hRad)).toFixed(1);
+        const mx = (50 + 32 * Math.cos(mRad)).toFixed(1), my = (50 + 32 * Math.sin(mRad)).toFixed(1);
+        return '<svg viewBox="0 0 100 100" width="62" height="62"><circle cx="50" cy="50" r="42" fill="white" stroke="#1e293b" stroke-width="2.5"/><line x1="50" y1="50" x2="' + hx + '" y2="' + hy + '" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="' + mx + '" y2="' + my + '" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#1e293b"/></svg>';
+    }
+    function moonPhase(litFraction) {
+        const cx = 50, cy = 50, r = 34;
+        const offset = (1 - 2 * litFraction) * r;
+        return '<svg viewBox="0 0 100 100" width="62" height="62"><defs><clipPath id="mc' + Math.round(litFraction*100) + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath></defs><circle cx="50" cy="50" r="34" fill="#1e293b" stroke="#1e293b" stroke-width="2"/><circle cx="' + (cx + offset).toFixed(1) + '" cy="50" r="' + r + '" fill="#fbbf24" clip-path="url(#mc' + Math.round(litFraction*100) + ')"/></svg>';
+    }
+    function crossArms(filledArms, color) {
+        color = color || '#1e3a8a';
+        const arms = [[50,15,50,40],[85,50,60,50],[50,85,50,60],[15,50,40,50]];
+        let out = '<svg viewBox="0 0 100 100" width="62" height="62"><line x1="50" y1="15" x2="50" y2="85" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/><line x1="15" y1="50" x2="85" y2="50" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>';
+        for (let i = 0; i < filledArms && i < 4; i++) {
+            out += '<line x1="' + arms[i][0] + '" y1="' + arms[i][1] + '" x2="' + arms[i][2] + '" y2="' + arms[i][3] + '" stroke="' + color + '" stroke-width="10" stroke-linecap="round"/>';
+        }
+        return out + '</svg>';
+    }
+    function triStack(rows, color) {
+        color = color || '#0ea5e9';
+        let out = '<svg viewBox="0 0 100 100" width="62" height="62">';
+        const rowY = [78, 56, 34, 12];
+        for (let r = 0; r < rows && r < 4; r++) {
+            const n = r + 1; const y = rowY[3 - r]; const startX = 50 - n * 9;
+            for (let i = 0; i < n; i++) {
+                const x = startX + i * 18;
+                out += '<polygon points="' + x + ',' + (y+16) + ' ' + (x+9) + ',' + y + ' ' + (x+18) + ',' + (y+16) + '" fill="' + color + '" stroke="#1e293b" stroke-width="1.5"/>';
+            }
+        }
+        return out + '</svg>';
+    }
+    function hexNested(n, color) {
+        color = color || '#16a34a';
+        let out = '<svg viewBox="0 0 100 100" width="62" height="62">';
+        for (let i = 0; i < n && i < 4; i++) {
+            const size = 38 - i * 9;
+            let pts = []; for (let k = 0; k < 6; k++) { const ang = -90 + k * 60; const rad = ang * Math.PI/180; pts.push((50+size*Math.cos(rad)).toFixed(1)+","+(50+size*Math.sin(rad)).toFixed(1)); }
+            out += '<polygon points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2.5"/>';
+        }
+        return out + '</svg>';
+    }
+    function dominoDots(left, right) {
+        const pos = {1:[[50,50]],2:[[35,35],[65,65]],3:[[35,35],[50,50],[65,65]],4:[[35,35],[65,35],[35,65],[65,65]],5:[[35,35],[65,35],[50,50],[35,65],[65,65]],6:[[35,30],[65,30],[35,50],[65,50],[35,70],[65,70]]};
+        function dotsIn(cx0, n) {
+            let out = '';
+            (pos[n]||[]).forEach(p => { out += '<circle cx="' + (cx0 + (p[0]-50)*0.42) + '" cy="' + (p[1]*0.84+8) + '" r="4.2" fill="#1e293b"/>'; });
+            return out;
+        }
+        return '<svg viewBox="0 0 100 100" width="62" height="62"><rect x="4" y="20" width="44" height="60" rx="6" fill="white" stroke="#1e293b" stroke-width="2.5"/><rect x="52" y="20" width="44" height="60" rx="6" fill="white" stroke="#1e293b" stroke-width="2.5"/>' + dotsIn(26, left) + dotsIn(74, right) + '</svg>';
+    }
+    function barChartFig(heights, color) {
+        color = color || '#7c3aed';
+        let out = '<svg viewBox="0 0 100 100" width="62" height="62"><line x1="10" y1="85" x2="92" y2="85" stroke="#1e293b" stroke-width="2"/>';
+        const w = 16, gap = 6; let x = 12;
+        heights.forEach(h => { const barH = h * 14; out += '<rect x="' + x + '" y="' + (85-barH) + '" width="' + w + '" height="' + barH + '" fill="' + color + '"/>'; x += w + gap; });
+        return out + '</svg>';
+    }
+    function lShapeRotate(deg, color) {
+        color = color || '#dc2626';
+        return '<svg viewBox="0 0 100 100" width="62" height="62"><g transform="rotate(' + deg + ' 50 50)"><polygon points="25,25 55,25 55,45 75,45 75,75 25,75" fill="' + color + '" stroke="#1e293b" stroke-width="2"/></g></svg>';
+    }
+    function arrowCycle(deg, color) {
+        color = color || '#0ea5e9';
+        return '<svg viewBox="0 0 100 100" width="62" height="62"><g transform="rotate(' + deg + ' 50 50)"><path d="M50 15 A35 35 0 1 1 20 35" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round"/><polygon points="20,35 12,22 32,26" fill="' + color + '"/></g></svg>';
+    }
+    function stripedCircle(n, color) {
+        color = color || '#1e3a8a';
+        let out = '<svg viewBox="0 0 100 100" width="62" height="62"><defs><clipPath id="cc' + n + '"><circle cx="50" cy="50" r="36"/></clipPath></defs><g clip-path="url(#cc' + n + ')">';
+        const stripeW = 72 / (n * 2);
+        for (let i = 0; i < n; i++) { out += '<rect x="' + (14 + i*2*stripeW) + '" y="14" width="' + stripeW + '" height="72" fill="' + color + '"/>'; }
+        out += '</g><circle cx="50" cy="50" r="36" fill="none" stroke="#1e293b" stroke-width="2.5"/></svg>';
+        return out;
+    }
+
+    // ===================== BANK SOAL MASTER HOTS+ (110 SOAL: 30 TWK / 35 TIU / 45 TKP) — BAGIAN KE-25 (SANGAT TINGGI) =====================
+    const masterHotsData = [
+    // --- TWK (30 soal) ---
+    { category:'TWK', question:"Rumusan sila pertama dalam Piagam Jakarta (22 Juni 1945) diubah oleh PPKI pada 18 Agustus 1945 menjadi 'Ketuhanan Yang Maha Esa' dengan menghapus tujuh kata setelahnya. Dari perspektif ketatanegaraan dan pembangunan bangsa, perubahan tersebut paling tepat dimaknai sebagai...",
+      options:["Kompromi politik demi persatuan yang menjadikan sila pertama landasan moral inklusif bagi seluruh pemeluk agama tanpa mengistimewakan satu agama dalam rumusan dasar negara","Penghapusan peran agama dari kehidupan bernegara sehingga Indonesia menjadi negara sekuler penuh","Penetapan satu agama sebagai agama resmi negara dengan perlindungan terbatas bagi pemeluk agama lain","Pengalihan sumber kedaulatan dari rakyat kepada tokoh-tokoh keagamaan","Pembatalan seluruh naskah Piagam Jakarta termasuk gagasan yang kemudian dimuat dalam Pembukaan UUD 1945"],
+      answer:"Kompromi politik demi persatuan yang menjadikan sila pertama landasan moral inklusif bagi seluruh pemeluk agama tanpa mengistimewakan satu agama dalam rumusan dasar negara",
+      pembahasan:"Perubahan 18 Agustus 1945 dilakukan demi menjaga persatuan setelah muncul keberatan dari sebagian tokoh wilayah Indonesia bagian timur. Sila 'Ketuhanan Yang Maha Esa' tidak berarti sekulerisme (Pasal 29 ayat 1 dan 2 tetap menjamin kebebasan beragama dan menjalankan ibadah), tetapi juga bukan negara agama. Gagasan Piagam Jakarta tetap tercermin dalam Pembukaan UUD 1945, sehingga pilihan penghapusan total atau penetapan agama resmi keliru."},
+    { category:'TWK', question:"Moerdiono menjelaskan bahwa Pancasila sebagai ideologi terbuka memiliki tiga dimensi: realitas, idealitas, dan fleksibilitas. Sebuah lembaga kajian menyimpulkan bahwa 'nilai-nilai dasar Pancasila boleh diubah menyesuaikan tuntutan zaman selama disetujui mayoritas DPR'. Kesimpulan tersebut keliru karena...",
+      options:["Dimensi fleksibilitas hanya membuka ruang pengembangan nilai instrumental dan praksis mengikuti zaman, sedangkan nilai dasar bersifat tetap dan menjadi landasan yang tidak dapat diubah","Ideologi terbuka berarti Pancasila dapat digantikan ideologi lain apabila terdapat kesepakatan politik","Dimensi realitas mengharuskan nilai Pancasila mengikuti kondisi masyarakat apa pun keadaannya","Dimensi idealitas menyatakan Pancasila hanya mengikat penyelenggara negara","DPR memang berwenang mengubah sila-sila Pancasila melalui undang-undang biasa"],
+      answer:"Dimensi fleksibilitas hanya membuka ruang pengembangan nilai instrumental dan praksis mengikuti zaman, sedangkan nilai dasar bersifat tetap dan menjadi landasan yang tidak dapat diubah",
+      pembahasan:"Keterbukaan Pancasila berarti nilai instrumental (peraturan perundang-undangan, kebijakan) dan nilai praksis (pelaksanaan) dapat berkembang, tetapi nilai dasar (kelima sila sebagaimana Pembukaan UUD 1945) tetap. Keterbukaan bukan berarti nilai dasar dapat diganti atau diubah oleh keputusan mayoritas."},
+    { category:'TWK', question:"Menurut Pasal 7A dan 7B UUD 1945, tahapan dan syarat pengambilan keputusan dalam proses pemberhentian Presiden dan/atau Wakil Presiden dalam masa jabatannya yang tepat adalah...",
+      options:["DPR mengajukan pendapat kepada MK (didukung sekurang-kurangnya 2/3 anggota DPR yang hadir dalam paripurna yang dihadiri sekurang-kurangnya 2/3 anggota); MK memutus paling lama 90 hari; bila terbukti DPR mengusulkan kepada MPR; MPR memutus dalam sidang yang dihadiri sekurang-kurangnya 3/4 anggota dan disetujui sekurang-kurangnya 2/3 anggota yang hadir","DPR langsung memberhentikan Presiden melalui rapat paripurna dengan dukungan 2/3 anggota tanpa melalui MK","MK memberhentikan Presiden setelah menerima laporan DPR, sedangkan MPR hanya melantik penggantinya","MPR memulai proses atas inisiatif sendiri, kemudian meminta DPR memutuskan pendapatnya","Presiden diberhentikan MPR dengan persetujuan setengah anggota yang hadir setelah DPR menggunakan hak angket"],
+      answer:"DPR mengajukan pendapat kepada MK (didukung sekurang-kurangnya 2/3 anggota DPR yang hadir dalam paripurna yang dihadiri sekurang-kurangnya 2/3 anggota); MK memutus paling lama 90 hari; bila terbukti DPR mengusulkan kepada MPR; MPR memutus dalam sidang yang dihadiri sekurang-kurangnya 3/4 anggota dan disetujui sekurang-kurangnya 2/3 anggota yang hadir",
+      pembahasan:"Pasal 7B: usul DPR kepada MK harus didukung 2/3 anggota yang hadir dalam paripurna yang dihadiri 2/3 anggota; MK wajib memutus paling lama 90 hari; MPR wajib bersidang paling lambat 30 hari sejak menerima usul DPR; keputusan MPR diambil dalam rapat paripurna dihadiri minimal 3/4 anggota dan disetujui minimal 2/3 anggota yang hadir, setelah Presiden diberi kesempatan menyampaikan penjelasan. Jalur ini bersifat yudisial-politik, bukan pemberhentian sepihak oleh DPR atau MK."},
+    { category:'TWK', question:"Sebuah Peraturan Daerah Kabupaten mengatur retribusi yang bertentangan dengan sebuah undang-undang. Pemerintah kabupaten berdalih Perda tersebut adalah norma khusus (lex specialis) sehingga harus didahulukan. Analisis yang tepat menurut tata hukum Indonesia adalah...",
+      options:["Perda dinilai bertentangan dengan norma yang lebih tinggi sehingga dapat diajukan pengujian ke Mahkamah Agung, karena asas lex specialis hanya bekerja antarnorma yang setingkat","Perda tetap berlaku karena asas lex specialis selalu mengalahkan norma yang lebih tinggi","Perda dapat diuji ke Mahkamah Konstitusi karena bertentangan dengan undang-undang","Perda otomatis batal demi hukum tanpa memerlukan putusan lembaga mana pun","Gubernur berwenang menyatakan undang-undang tidak berlaku di kabupaten tersebut"],
+      answer:"Perda dinilai bertentangan dengan norma yang lebih tinggi sehingga dapat diajukan pengujian ke Mahkamah Agung, karena asas lex specialis hanya bekerja antarnorma yang setingkat",
+      pembahasan:"Dalam hierarki perundang-undangan berlaku asas lex superior derogat legi inferiori; asas lex specialis dan lex posterior hanya berlaku antarnorma yang sederajat. Pengujian peraturan di bawah undang-undang terhadap undang-undang menjadi kewenangan Mahkamah Agung (Pasal 24A ayat 1), bukan MK yang menguji undang-undang terhadap UUD 1945."},
+    { category:'TWK', question:"Sekelompok anggota MPR hendak mengusulkan perubahan UUD 1945. Prosedur dan batasan yang benar menurut Pasal 37 UUD 1945 adalah...",
+      options:["Diajukan sekurang-kurangnya 1/3 anggota MPR secara tertulis dengan menunjukkan bagian yang diubah beserta alasannya; sidang dihadiri minimal 2/3 anggota; putusan disetujui minimal lima puluh persen tambah satu dari seluruh anggota MPR; bentuk NKRI tidak dapat diubah","Diajukan Presiden, sidang dihadiri setengah anggota, putusan disetujui 2/3 anggota yang hadir; seluruh pasal termasuk bentuk negara dapat diubah","Diajukan minimal setengah anggota MPR; putusan disetujui 2/3 anggota yang hadir; Pembukaan dapat diubah dengan syarat yang sama","Diajukan minimal 1/3 anggota MPR; putusan disetujui lima puluh persen tambah satu dari anggota yang hadir; bentuk NKRI dapat diubah melalui referendum","Diajukan DPR dan DPD bersama-sama; putusan disetujui 3/4 seluruh anggota; tidak ada bagian UUD yang dikecualikan"],
+      answer:"Diajukan sekurang-kurangnya 1/3 anggota MPR secara tertulis dengan menunjukkan bagian yang diubah beserta alasannya; sidang dihadiri minimal 2/3 anggota; putusan disetujui minimal lima puluh persen tambah satu dari seluruh anggota MPR; bentuk NKRI tidak dapat diubah",
+      pembahasan:"Pasal 37: usul perlu 1/3 anggota MPR, tertulis dengan alasan; kuorum sidang 2/3 anggota; putusan sekurang-kurangnya lima puluh persen ditambah satu dari SELURUH anggota MPR (bukan dari yang hadir); ayat (5) menyatakan khusus bentuk NKRI tidak dapat dilakukan perubahan. Presiden tidak berwenang mengusulkan perubahan UUD."},
+    { category:'TWK', question:"Pasal 6A ayat (3) UUD 1945 menetapkan pasangan calon presiden dan wakil presiden terpilih apabila memperoleh suara lebih dari 50 persen dari jumlah suara pemilu dengan sedikitnya 20 persen suara di setiap provinsi yang tersebar di lebih dari separuh jumlah provinsi. Misalkan Indonesia memiliki 38 provinsi. Pasangan X memperoleh 52 persen suara nasional, tetapi hanya mencapai ambang 20 persen di 19 provinsi. Akibat hukumnya adalah...",
+      options:["X belum terpilih karena sebaran 20 persen baru mencapai tepat separuh provinsi, bukan lebih dari separuh; dilaksanakan putaran kedua antara dua pasangan dengan suara terbanyak pertama dan kedua, dan pemenang suara terbanyak dilantik","X langsung terpilih karena telah melampaui 50 persen suara nasional","X terpilih karena 19 dari 38 provinsi sudah dianggap memenuhi syarat sebaran","MPR memilih presiden dari dua pasangan dengan suara terbanyak","Pemilu diulang dari awal dengan seluruh pasangan calon baru"],
+      answer:"X belum terpilih karena sebaran 20 persen baru mencapai tepat separuh provinsi, bukan lebih dari separuh; dilaksanakan putaran kedua antara dua pasangan dengan suara terbanyak pertama dan kedua, dan pemenang suara terbanyak dilantik",
+      pembahasan:"Syarat sebaran adalah lebih dari separuh provinsi; separuh dari 38 adalah 19 sehingga minimal harus 20 provinsi. Karena syarat sebaran tidak terpenuhi, tidak ada pasangan terpilih pada putaran pertama. Pasal 6A ayat (4) mengatur dua pasangan suara terbanyak pertama dan kedua dipilih langsung oleh rakyat, dan yang memperoleh suara terbanyak dilantik."},
+    { category:'TWK', question:"Sebelum Deklarasi Djuanda 13 Desember 1957, laut teritorial Hindia Belanda diukur 3 mil dari garis pantai masing-masing pulau (Territoriale Zee en Maritieme Kringen Ordonnantie 1939) sehingga terdapat laut bebas di antara pulau-pulau. Dampak paling mendasar deklarasi tersebut terhadap konsep ruang wilayah Indonesia adalah...",
+      options:["Laut di antara dan di sekitar pulau-pulau dipandang sebagai satu kesatuan wilayah dengan daratan sehingga laut tidak lagi menjadi pemisah melainkan penghubung","Indonesia berhak menutup seluruh laut kepulauan bagi pelayaran internasional tanpa pengecualian","Batas laut teritorial dipersempit menjadi 3 mil dari garis pantai terluar","Seluruh laut di sekitar Indonesia menjadi perairan pedalaman tanpa hak lintas apa pun bagi kapal asing","Laut hanya diakui sebagai zona ekonomi tanpa kedaulatan atas ruang udara di atasnya"],
+      answer:"Laut di antara dan di sekitar pulau-pulau dipandang sebagai satu kesatuan wilayah dengan daratan sehingga laut tidak lagi menjadi pemisah melainkan penghubung",
+      pembahasan:"Deklarasi Djuanda menegaskan konsep negara kepulauan: pulau dan laut merupakan satu kesatuan (Wawasan Nusantara), dengan laut teritorial diukur 12 mil dari garis pangkal lurus. Konsep ini kemudian diakui UNCLOS 1982, yang tetap menjamin hak lintas alur laut kepulauan (ALKI) bagi pelayaran internasional, sehingga pilihan yang menutup laut sepenuhnya keliru."},
+    { category:'TWK', question:"Sebuah kapal ikan asing tertangkap menangkap ikan tanpa izin pada jarak 150 mil laut dari garis pangkal Indonesia, di luar laut teritorial. Dasar yurisdiksi Indonesia untuk menindak kapal tersebut adalah...",
+      options:["Hak berdaulat atas sumber daya alam di Zona Ekonomi Eksklusif yang membentang hingga 200 mil laut dari garis pangkal, bukan kedaulatan penuh sebagaimana di laut teritorial","Kedaulatan penuh Indonesia atas laut teritorial yang membentang hingga 200 mil","Yurisdiksi universal atas seluruh laut lepas","Hak lintas damai kapal asing yang meniadakan kewenangan penindakan","Zona tambahan 24 mil yang memberikan kewenangan penuh atas perikanan"],
+      answer:"Hak berdaulat atas sumber daya alam di Zona Ekonomi Eksklusif yang membentang hingga 200 mil laut dari garis pangkal, bukan kedaulatan penuh sebagaimana di laut teritorial",
+      pembahasan:"Pada ZEE (hingga 200 mil laut dari garis pangkal) negara pantai memiliki hak berdaulat untuk eksplorasi, eksploitasi, dan pengelolaan sumber daya hayati maupun nonhayati, termasuk yurisdiksi penegakan hukum perikanan. Laut teritorial hanya 12 mil dan zona tambahan (24 mil) terbatas pada bea cukai, fiskal, imigrasi, dan sanitasi, bukan perikanan."},
+    { category:'TWK', question:"Dekrit Presiden 5 Juli 1959 dikeluarkan setelah Konstituante gagal menyepakati UUD baru. Implikasi ketatanegaraan yang paling menonjol dari dekrit tersebut adalah...",
+      options:["Berlakunya kembali UUD 1945 dan pembubaran Konstituante, disertai pembentukan MPRS dan DPAS, yang membuka jalan bagi pemusatan kekuasaan pada presiden dalam Demokrasi Terpimpin","Berlakunya UUDS 1950 secara permanen dan diperkuatnya sistem parlementer","Berlakunya kembali Konstitusi RIS 1949 dan dibentuknya negara federal","Pemberlakuan amandemen UUD 1945 dan pembentukan Mahkamah Konstitusi","Pembubaran DPR hasil Pemilu 1955 dan pembentukan Konstituante baru"],
+      answer:"Berlakunya kembali UUD 1945 dan pembubaran Konstituante, disertai pembentukan MPRS dan DPAS, yang membuka jalan bagi pemusatan kekuasaan pada presiden dalam Demokrasi Terpimpin",
+      pembahasan:"Dekrit memuat pembubaran Konstituante, berlakunya kembali UUD 1945 (dan tidak berlakunya UUDS 1950), serta pembentukan MPRS dan DPAS. Karena UUD 1945 versi awal memberi ruang kekuasaan eksekutif yang besar dan tidak ada pembatasan masa jabatan, praktik Demokrasi Terpimpin memusatkan kekuasaan pada presiden."},
+    { category:'TWK', question:"Pada 3 April 1950 Mohammad Natsir mengajukan 'Mosi Integral' di parlemen RIS, yang mendorong penggabungan negara-negara bagian ke dalam Republik Indonesia dan kemudian melahirkan UUDS 1950. Pernyataan yang tepat mengenai konsekuensi ketatanegaraannya adalah...",
+      options:["Bentuk negara berubah dari federal menjadi kesatuan, sedangkan sistem pemerintahan tetap parlementer dengan kabinet bertanggung jawab kepada DPR","Bentuk negara tetap federal, tetapi sistem pemerintahan berubah menjadi presidensial","Bentuk negara berubah menjadi kesatuan dan Presiden memegang kekuasaan eksekutif penuh sebagai kepala pemerintahan","Negara-negara bagian dibubarkan oleh Belanda sebagai syarat pengakuan kedaulatan","Bentuk negara tetap federal dengan otonomi yang diperluas bagi negara-negara bagian"],
+      answer:"Bentuk negara berubah dari federal menjadi kesatuan, sedangkan sistem pemerintahan tetap parlementer dengan kabinet bertanggung jawab kepada DPR",
+      pembahasan:"Baik Konstitusi RIS 1949 maupun UUDS 1950 menganut sistem parlementer. Perubahan mendasar 1950 terletak pada bentuk negara: dari federal menjadi kesatuan melalui penggabungan negara-negara bagian ke dalam RI, dipicu antara lain oleh Mosi Integral Natsir. Sistem presidensial baru kembali setelah Dekrit 5 Juli 1959."},
+    { category:'TWK', question:"Dalam Kongres Pemuda II (27–28 Oktober 1928), 'bahasa persatuan' dirumuskan sebagai bahasa Indonesia, bukan bahasa Jawa yang penuturnya paling banyak. Dari perspektif pembangunan bangsa (nation building), pilihan tersebut paling tepat dipahami sebagai...",
+      options:["Strategi integrasi yang mengutamakan bahasa lintas etnis yang tidak didominasi satu kelompok mayoritas untuk membangun identitas kebangsaan bersama","Kebijakan penghapusan seluruh bahasa daerah agar tercipta keseragaman","Kompromi dengan pemerintah kolonial untuk mempertahankan bahasa Belanda dalam administrasi","Penetapan bahasa negara secara hukum berdasarkan Pasal 36 UUD 1945 yang telah berlaku saat itu","Pengakuan superioritas budaya Melayu Riau atas budaya suku lain"],
+      answer:"Strategi integrasi yang mengutamakan bahasa lintas etnis yang tidak didominasi satu kelompok mayoritas untuk membangun identitas kebangsaan bersama",
+      pembahasan:"Bahasa Melayu yang berfungsi sebagai lingua franca dikembangkan menjadi bahasa Indonesia sebagai bahasa persatuan yang netral secara etnis, sehingga mendukung integrasi tanpa menghapus bahasa daerah. Pasal 36 UUD 1945 baru ada pada 1945, sehingga pilihan yang mengaitkannya dengan 1928 anakronistis."},
+    { category:'TWK', question:"Putusan MK Nomor 35/PUU-X/2012 menyatakan hutan adat bukan lagi bagian dari hutan negara. Putusan ini bertumpu pada pengakuan negara atas masyarakat hukum adat dalam Pasal 18B ayat (2) UUD 1945. Syarat konstitusional pengakuan tersebut adalah...",
+      options:["Sepanjang masih hidup, sesuai dengan perkembangan masyarakat dan prinsip Negara Kesatuan Republik Indonesia, yang diatur dalam undang-undang","Sepanjang telah terdaftar sebagai badan hukum perseroan","Sepanjang memperoleh persetujuan seluruh masyarakat kabupaten di sekitarnya","Tanpa syarat apa pun karena hak ulayat selalu mengalahkan hukum nasional","Sepanjang tidak menghambat investasi sebagaimana ditetapkan peraturan sektoral"],
+      answer:"Sepanjang masih hidup, sesuai dengan perkembangan masyarakat dan prinsip Negara Kesatuan Republik Indonesia, yang diatur dalam undang-undang",
+      pembahasan:"Pasal 18B ayat (2) mengakui dan menghormati kesatuan masyarakat hukum adat beserta hak tradisionalnya sepanjang masih hidup dan sesuai dengan perkembangan masyarakat dan prinsip NKRI, yang diatur dalam undang-undang. Jadi pengakuan bersyarat, tidak absolut dan tidak digantungkan pada badan hukum perseroan atau kepentingan investasi."},
+    { category:'TWK', question:"Dalam keadaan darurat bencana, pemerintah membatasi pergerakan warga. Sebuah kelompok menuntut bahwa pembatasan itu melanggar HAM. Dengan mengacu pada Pasal 28I ayat (1) dan Pasal 28J ayat (2) UUD 1945, analisis yang tepat adalah...",
+      options:["Hak untuk hidup, tidak disiksa, beragama, dan hak lain dalam Pasal 28I ayat (1) tidak dapat dikurangi dalam keadaan apa pun, sedangkan kebebasan bergerak dapat dibatasi dengan undang-undang semata-mata untuk menjamin hak orang lain dan memenuhi tuntutan moral, nilai agama, keamanan, dan ketertiban umum dalam masyarakat demokratis","Seluruh hak asasi manusia bersifat mutlak sehingga pembatasan dalam keadaan apa pun inkonstitusional","Pemerintah boleh membatasi seluruh hak termasuk hak untuk hidup jika keadaan darurat telah dinyatakan","Pembatasan hak cukup ditetapkan melalui keputusan kepala instansi tanpa dasar undang-undang","Kebebasan bergerak adalah hak yang tidak dapat dikurangi sehingga pembatasan hanya sah jika disetujui seluruh warga"],
+      answer:"Hak untuk hidup, tidak disiksa, beragama, dan hak lain dalam Pasal 28I ayat (1) tidak dapat dikurangi dalam keadaan apa pun, sedangkan kebebasan bergerak dapat dibatasi dengan undang-undang semata-mata untuk menjamin hak orang lain dan memenuhi tuntutan moral, nilai agama, keamanan, dan ketertiban umum dalam masyarakat demokratis",
+      pembahasan:"Pasal 28I ayat (1) memuat hak yang tidak dapat dikurangi dalam keadaan apa pun (non-derogable rights). Hak lain, termasuk kebebasan bergerak (Pasal 28E ayat 1), dapat dibatasi berdasarkan Pasal 28J ayat (2), yaitu dengan undang-undang, dengan tujuan sah, dan dalam masyarakat demokratis. Pembatasan tanpa dasar undang-undang tidak memenuhi syarat konstitusional."},
+    { category:'TWK', question:"Mahkamah Konstitusi dalam sejumlah putusannya menafsirkan frasa 'dikuasai oleh negara' pada Pasal 33 ayat (3) UUD 1945 tidak identik dengan 'dimiliki oleh negara'. Bentuk penguasaan negara yang dinilai paling utama dan paling menjamin sebesar-besar kemakmuran rakyat atas sumber daya alam strategis adalah...",
+      options:["Pengelolaan langsung oleh negara melalui badan usaha milik negara (beheersdaad)","Pengawasan pasif terhadap pelaku usaha swasta (toezichthoudensdaad)","Pengaturan melalui perizinan kepada perusahaan asing (regelendaad)","Perumusan kebijakan umum tanpa keterlibatan dalam pengelolaan (beleid)","Penyerahan pengelolaan kepada pasar dengan negara sebagai penerima pajak"],
+      answer:"Pengelolaan langsung oleh negara melalui badan usaha milik negara (beheersdaad)",
+      pembahasan:"MK menguraikan fungsi penguasaan negara: kebijakan, pengurusan, pengaturan, pengelolaan, dan pengawasan. Penguasaan yang paling utama adalah pengelolaan langsung melalui BUMN/BUMD atas sumber daya alam strategis. Fungsi pengaturan dan pengawasan tetap penting, tetapi tidak menggantikan pengelolaan langsung dalam menjamin kemakmuran rakyat."},
+    { category:'TWK', question:"Pasal 31 ayat (4) UUD 1945 mewajibkan negara memprioritaskan anggaran pendidikan sekurang-kurangnya 20 persen dari APBN serta APBD. Jika alokasi anggaran pendidikan dalam suatu Undang-Undang APBN ternyata kurang dari 20 persen, langkah konstitusional yang tepat adalah...",
+      options:["Mengajukan pengujian undang-undang tersebut ke Mahkamah Konstitusi karena APBN ditetapkan dengan undang-undang dan dinilai bertentangan dengan UUD 1945","Mengajukan pengujian ke Mahkamah Agung karena APBN adalah peraturan di bawah undang-undang","Tidak dapat diuji karena APBN merupakan kebijakan fiskal murni yang menjadi wilayah eksekutif","Menunggu undang-undang tersebut batal otomatis pada akhir tahun anggaran","Menyerahkan penilaian sepenuhnya kepada DPR melalui hak angket"],
+      answer:"Mengajukan pengujian undang-undang tersebut ke Mahkamah Konstitusi karena APBN ditetapkan dengan undang-undang dan dinilai bertentangan dengan UUD 1945",
+      pembahasan:"Berdasarkan Pasal 23 ayat (1), APBN ditetapkan setiap tahun dengan undang-undang, sehingga dapat diuji terhadap UUD 1945 oleh MK (Pasal 24C ayat 1). MK pernah menyatakan UU APBN bertentangan dengan UUD 1945 karena alokasi anggaran pendidikan belum mencapai 20 persen. MA tidak berwenang menguji undang-undang."},
+    { category:'TWK', question:"Tiga produk hukum dipersoalkan: (i) Perppu yang dianggap bertentangan dengan UUD 1945, (ii) Peraturan Pemerintah yang dianggap bertentangan dengan undang-undang, dan (iii) Peraturan Daerah Provinsi yang dianggap bertentangan dengan Peraturan Pemerintah. Lembaga yang berwenang menguji ketiganya secara berurutan adalah...",
+      options:["Mahkamah Konstitusi, Mahkamah Agung, Mahkamah Agung","Mahkamah Konstitusi, Mahkamah Konstitusi, Mahkamah Agung","Mahkamah Agung, Mahkamah Agung, Mahkamah Agung","Mahkamah Agung, Mahkamah Konstitusi, Mahkamah Agung","Mahkamah Konstitusi, Mahkamah Agung, Mahkamah Konstitusi"],
+      answer:"Mahkamah Konstitusi, Mahkamah Agung, Mahkamah Agung",
+      pembahasan:"Perppu bermuatan setara undang-undang sehingga dapat diuji MK terhadap UUD 1945 (Putusan MK 138/PUU-VII/2009). Pengujian peraturan di bawah undang-undang (PP dan Perda) terhadap peraturan yang lebih tinggi menjadi kewenangan Mahkamah Agung (Pasal 24A ayat 1)."},
+    { category:'TWK', question:"Presiden menerbitkan Perppu dengan alasan 'hal ihwal kegentingan yang memaksa' (Pasal 22 UUD 1945). Putusan MK Nomor 138/PUU-VII/2009 memberikan parameter objektif kegentingan memaksa, yaitu...",
+      options:["Adanya kebutuhan mendesak menyelesaikan masalah hukum secara cepat berdasarkan undang-undang; undang-undang yang dibutuhkan belum ada atau tidak memadai sehingga terjadi kekosongan hukum; dan kekosongan itu tidak dapat diatasi dengan prosedur biasa karena memerlukan waktu yang lama","Adanya keputusan presiden yang telah disetujui MPR terlebih dahulu","Adanya perang atau bencana alam yang telah ditetapkan sebagai keadaan bahaya oleh MPR","Adanya penolakan DPR terhadap RUU yang sama sehingga pemerintah dapat mengajukannya kembali sebagai Perppu","Adanya tekanan opini publik dan kepentingan stabilitas politik semata"],
+      answer:"Adanya kebutuhan mendesak menyelesaikan masalah hukum secara cepat berdasarkan undang-undang; undang-undang yang dibutuhkan belum ada atau tidak memadai sehingga terjadi kekosongan hukum; dan kekosongan itu tidak dapat diatasi dengan prosedur biasa karena memerlukan waktu yang lama",
+      pembahasan:"MK menetapkan tiga parameter kumulatif kegentingan memaksa. Perppu harus mendapat persetujuan DPR pada persidangan berikutnya; jika ditolak, Perppu harus dicabut. Pasal 20 ayat (3) juga melarang RUU yang ditolak DPR diajukan lagi dalam persidangan yang sama, sehingga Perppu tidak boleh dipakai untuk mengakali penolakan DPR."},
+    { category:'TWK', question:"UU Nomor 23 Tahun 2014 tentang Pemerintahan Daerah membagi urusan pemerintahan menjadi absolut, konkuren, dan pemerintahan umum. Urusan yang seluruhnya menjadi kewenangan pemerintah pusat (urusan absolut) adalah...",
+      options:["Politik luar negeri, pertahanan, keamanan, yustisi, moneter dan fiskal nasional, serta agama","Politik luar negeri, pertahanan, pendidikan, kesehatan, dan yustisi","Pertahanan, keamanan, yustisi, moneter dan fiskal nasional, agama, serta kehutanan","Politik luar negeri, keamanan, agama, ketertiban umum, dan pekerjaan umum","Pertahanan, keamanan, moneter, pariwisata, dan agama"],
+      answer:"Politik luar negeri, pertahanan, keamanan, yustisi, moneter dan fiskal nasional, serta agama",
+      pembahasan:"Enam urusan absolut adalah politik luar negeri, pertahanan, keamanan, yustisi, moneter dan fiskal nasional, serta agama. Pendidikan, kesehatan, pekerjaan umum, kehutanan, dan pariwisata termasuk urusan konkuren yang dibagi antara pusat, provinsi, dan kabupaten/kota."},
+    { category:'TWK', question:"Seorang mahasiswa berpendapat bahwa bela negara hanya berarti mengangkat senjata dan menjadi anggota TNI. Berdasarkan Pasal 27 ayat (3) dan Pasal 30 UUD 1945 serta konsep sistem pertahanan dan keamanan rakyat semesta, pandangan tersebut...",
+      options:["Keliru, sebab bela negara adalah hak dan kewajiban setiap warga negara yang dapat diwujudkan secara militer maupun nonmiliter sesuai profesi, dengan TNI dan Polri sebagai kekuatan utama dan rakyat sebagai kekuatan pendukung","Benar, sebab Pasal 30 menyatakan pertahanan negara hanya dilaksanakan oleh TNI","Keliru, sebab bela negara hanya kewajiban pegawai negeri sipil","Benar, sebab bela negara adalah kewajiban mutlak berupa wajib militer bagi seluruh warga","Keliru, sebab bela negara bersifat sukarela dan tidak merupakan kewajiban konstitusional"],
+      answer:"Keliru, sebab bela negara adalah hak dan kewajiban setiap warga negara yang dapat diwujudkan secara militer maupun nonmiliter sesuai profesi, dengan TNI dan Polri sebagai kekuatan utama dan rakyat sebagai kekuatan pendukung",
+      pembahasan:"Pasal 27 ayat (3): setiap warga negara berhak dan wajib ikut serta dalam upaya pembelaan negara. Pasal 30 ayat (2): usaha pertahanan dan keamanan dilaksanakan melalui sistem pertahanan dan keamanan rakyat semesta oleh TNI dan Polri sebagai kekuatan utama, dan rakyat sebagai kekuatan pendukung. Bela negara tidak identik dengan wajib militer dan tidak terbatas pada profesi tertentu."},
+    { category:'TWK', question:"Salah satu negara anggota ASEAN menolak sebuah keputusan yang didukung mayoritas anggota lain dan mengusulkan pemungutan suara. Berdasarkan Piagam ASEAN, prinsip pengambilan keputusan dasar ASEAN adalah...",
+      options:["Musyawarah dan mufakat (konsensus); bila konsensus tidak tercapai, KTT ASEAN dapat memutuskan cara pengambilan keputusan tertentu","Pemungutan suara dengan persetujuan 2/3 anggota","Hak veto oleh anggota pendiri yang menandatangani Deklarasi Bangkok","Keputusan ditetapkan oleh Sekretaris Jenderal ASEAN setelah berkonsultasi","Keputusan ditetapkan oleh negara yang menjadi Ketua ASEAN pada tahun berjalan"],
+      answer:"Musyawarah dan mufakat (konsensus); bila konsensus tidak tercapai, KTT ASEAN dapat memutuskan cara pengambilan keputusan tertentu",
+      pembahasan:"Pasal 20 Piagam ASEAN menyatakan pengambilan keputusan didasarkan pada konsultasi dan konsensus; jika konsensus tidak dapat dicapai, KTT ASEAN dapat memutuskan bagaimana suatu keputusan tertentu diambil. Model ini mencerminkan 'ASEAN Way' dan prinsip non-interferensi, bukan pemungutan suara mayoritas atau veto."},
+    { category:'TWK', question:"Sebuah negara adidaya menawarkan Indonesia perjanjian pertahanan yang mewajibkan Indonesia berpihak pada salah satu blok bila terjadi konflik regional, dengan imbalan bantuan ekonomi besar. Sikap yang paling konsisten dengan prinsip politik luar negeri bebas aktif adalah...",
+      options:["Menolak keterikatan aliansi militer yang mengikat, menentukan sikap berdasarkan kepentingan nasional dan perdamaian dunia, serta tetap aktif menjalin kerja sama ekonomi dan diplomasi dengan semua pihak","Menerima perjanjian karena 'aktif' berarti ikut serta dalam blok yang menguntungkan","Menolak seluruh bentuk kerja sama dengan negara adidaya karena 'bebas' berarti mengisolasi diri","Menerima perjanjian dan menawarkan pangkalan militer tambahan sebagai bentuk keaktifan","Bersikap netral pasif dengan tidak berpartisipasi dalam forum internasional apa pun"],
+      answer:"Menolak keterikatan aliansi militer yang mengikat, menentukan sikap berdasarkan kepentingan nasional dan perdamaian dunia, serta tetap aktif menjalin kerja sama ekonomi dan diplomasi dengan semua pihak",
+      pembahasan:"Bebas berarti tidak terikat pada blok atau pakta militer tertentu dan menentukan sikap sendiri; aktif berarti ikut berperan menciptakan perdamaian dan ketertiban dunia (Pembukaan UUD 1945 alinea IV). Bebas aktif bukan isolasionisme dan bukan netralitas pasif, sebagaimana gagasan Hatta 'mendayung di antara dua karang'."},
+    { category:'TWK', question:"Konferensi Asia-Afrika 1955 di Bandung menghasilkan Dasasila Bandung yang kemudian menjadi salah satu landasan Gerakan Non-Blok (GNB). Pernyataan yang tepat mengenai hubungan keduanya adalah...",
+      options:["KAA 1955 menyumbang prinsip seperti penghormatan kedaulatan, non-intervensi, dan tidak menggunakan pakta pertahanan kolektif untuk kepentingan negara besar; KTT pertama GNB diselenggarakan di Beograd pada 1961 dengan Soekarno, Nehru, Nasser, Tito, dan Nkrumah sebagai tokoh penggagas","KTT pertama GNB diselenggarakan di Bandung pada 1955 sebagai kelanjutan langsung KAA","GNB adalah pakta pertahanan yang dibentuk Uni Soviet untuk menyaingi NATO","GNB dibentuk pada 1945 bersamaan dengan pendirian PBB","KAA membentuk GNB sebagai organisasi dengan piagam dan sekretariat permanen pada 1955"],
+      answer:"KAA 1955 menyumbang prinsip seperti penghormatan kedaulatan, non-intervensi, dan tidak menggunakan pakta pertahanan kolektif untuk kepentingan negara besar; KTT pertama GNB diselenggarakan di Beograd pada 1961 dengan Soekarno, Nehru, Nasser, Tito, dan Nkrumah sebagai tokoh penggagas",
+      pembahasan:"Dasasila Bandung memuat prinsip seperti penghormatan kedaulatan dan integritas wilayah, non-intervensi, serta tidak memakai pengaturan pertahanan kolektif untuk kepentingan negara besar. GNB secara resmi dimulai pada KTT Beograd, September 1961, digagas antara lain oleh Soekarno, Nehru, Nasser, Tito, dan Nkrumah. GNB bukan pakta militer."},
+    { category:'TWK', question:"Seorang warga meminta dokumen kontrak pengadaan sebuah proyek pemerintah, tetapi badan publik menolak dengan alasan 'rahasia negara' tanpa penjelasan lebih lanjut. Berdasarkan Pasal 28F UUD 1945 dan UU Keterbukaan Informasi Publik, penolakan tersebut...",
+      options:["Tidak dapat dibenarkan begitu saja karena informasi publik pada prinsipnya terbuka, dan pengecualian harus bersifat ketat dan terbatas, berdasarkan undang-undang, uji konsekuensi, dan uji kepentingan publik","Sah karena badan publik bebas menentukan informasi mana yang boleh dibuka","Sah karena pemohon harus terlebih dahulu membuktikan kepentingan hukum langsung","Sah karena seluruh dokumen pengadaan otomatis dikecualikan","Tidak sah, tetapi warga hanya boleh menerima ringkasan tanpa dokumen apa pun"],
+      answer:"Tidak dapat dibenarkan begitu saja karena informasi publik pada prinsipnya terbuka, dan pengecualian harus bersifat ketat dan terbatas, berdasarkan undang-undang, uji konsekuensi, dan uji kepentingan publik",
+      pembahasan:"Pasal 28F menjamin hak memperoleh informasi. UU KIP menegaskan setiap informasi publik bersifat terbuka dan dapat diakses; pengecualian bersifat ketat dan terbatas, tidak permanen, serta harus melalui uji konsekuensi dan mempertimbangkan kepentingan publik. Badan publik tidak dapat menolak hanya dengan menyebut 'rahasia' tanpa dasar dan pengujian."},
+    { category:'TWK', question:"Seorang ASN di kantor kelurahan menyukai salah satu calon kepala daerah dan menyebarluaskan poster kampanye calon tersebut melalui akun media sosial pribadinya di luar jam kerja tanpa atribut kantor. Menurut asas netralitas ASN, tindakan tersebut...",
+      options:["Tetap merupakan pelanggaran netralitas karena ASN dilarang menunjukkan keberpihakan dalam pemilihan, termasuk melalui media sosial, tanpa memandang jam kerja atau atribut kantor","Bukan pelanggaran karena merupakan hak politik pribadi setiap warga negara","Pelanggaran hanya jika dilakukan menggunakan atribut kantor","Pelanggaran hanya jika dilakukan pada jam kerja","Diperbolehkan asalkan tidak mengganggu pelayanan publik"],
+      answer:"Tetap merupakan pelanggaran netralitas karena ASN dilarang menunjukkan keberpihakan dalam pemilihan, termasuk melalui media sosial, tanpa memandang jam kerja atau atribut kantor",
+      pembahasan:"Netralitas ASN (asas dalam UU ASN) mewajibkan ASN bebas dari pengaruh dan intervensi semua golongan dan partai politik serta tidak berpihak. Hak pilih tetap dijamin secara rahasia, tetapi menunjukkan keberpihakan, termasuk menyebarkan konten kampanye di media sosial, dikategorikan pelanggaran, tidak bergantung pada jam kerja maupun atribut."},
+    { category:'TWK', question:"Menurut UU Tindak Pidana Korupsi (UU 31/1999 jo. UU 20/2001), seorang pegawai negeri menerima hadiah senilai Rp15.000.000 yang berhubungan dengan jabatannya dan tidak melaporkannya kepada KPK. Ketentuan pembuktian dan pelaporan yang berlaku adalah...",
+      options:["Untuk gratifikasi bernilai Rp10 juta atau lebih, pembuktian bahwa gratifikasi bukan suap dibebankan kepada penerima; pelaporan kepada KPK paling lambat 30 hari kerja sejak diterima dapat meniadakan ancaman pidana","Pembuktian selalu dibebankan kepada penuntut umum tanpa memandang nilai gratifikasi","Pembuktian dibebankan kepada penerima hanya bila nilainya kurang dari Rp10 juta","Pelaporan dapat dilakukan kapan saja tanpa batas waktu","Gratifikasi terkait jabatan tidak pernah dapat dipidana jika diberikan tanpa perjanjian"],
+      answer:"Untuk gratifikasi bernilai Rp10 juta atau lebih, pembuktian bahwa gratifikasi bukan suap dibebankan kepada penerima; pelaporan kepada KPK paling lambat 30 hari kerja sejak diterima dapat meniadakan ancaman pidana",
+      pembahasan:"Pasal 12B: gratifikasi bernilai Rp10 juta atau lebih, pembuktian bahwa bukan suap dilakukan oleh penerima (pembuktian terbalik terbatas); di bawah Rp10 juta, pembuktian oleh penuntut umum. Pasal 12C: gratifikasi yang dilaporkan kepada KPK dalam 30 hari kerja tidak berlaku ketentuan pidana Pasal 12B."},
+    { category:'TWK', question:"Pasal 32 ayat (1) UUD 1945 menyatakan negara memajukan kebudayaan nasional Indonesia di tengah peradaban dunia dengan menjamin kebebasan masyarakat memelihara dan mengembangkan nilai budayanya. Produk budaya asing membanjiri masyarakat melalui platform digital. Sikap negara yang paling sesuai dengan rumusan pasal tersebut adalah...",
+      options:["Memajukan budaya nasional secara terbuka namun selektif, memberi ruang bagi masyarakat mengembangkan budayanya, tanpa menutup diri dari peradaban dunia dan tanpa menyeragamkan kebudayaan","Melarang seluruh konten budaya asing agar kemurnian budaya terjaga","Membiarkan pasar sepenuhnya menentukan budaya mana yang bertahan","Menetapkan budaya suku mayoritas sebagai satu-satunya budaya nasional","Mewajibkan masyarakat mempertahankan tradisi tanpa boleh mengembangkannya"],
+      answer:"Memajukan budaya nasional secara terbuka namun selektif, memberi ruang bagi masyarakat mengembangkan budayanya, tanpa menutup diri dari peradaban dunia dan tanpa menyeragamkan kebudayaan",
+      pembahasan:"Frasa 'di tengah peradaban dunia' menuntut keterbukaan, sedangkan 'menjamin kebebasan masyarakat memelihara dan mengembangkan nilai budayanya' menolak penyeragaman dan larangan total. Pendekatan yang tepat adalah filter budaya yang selektif serta dukungan bagi pelestarian dan pengembangan budaya lokal."},
+    { category:'TWK', question:"Sidang PPKI pada 19 Agustus 1945 memutuskan pembagian wilayah Indonesia menjadi delapan provinsi dan pembentukan kementerian. Pilihan pembagian tersebut secara konstitusional menunjukkan...",
+      options:["Pilihan bentuk negara kesatuan dengan wilayah dibagi ke dalam daerah provinsi yang dipimpin gubernur, sejalan dengan Pasal 18 UUD 1945 awal tentang pembagian daerah besar dan kecil","Pilihan bentuk negara federal dengan delapan negara bagian yang berdaulat","Pembentukan pemerintahan darurat yang dikendalikan Jepang","Pembagian wilayah berdasarkan suku mayoritas untuk menjamin otonomi etnis","Penyerahan seluruh kewenangan pemerintahan kepada daerah tanpa pemerintah pusat"],
+      answer:"Pilihan bentuk negara kesatuan dengan wilayah dibagi ke dalam daerah provinsi yang dipimpin gubernur, sejalan dengan Pasal 18 UUD 1945 awal tentang pembagian daerah besar dan kecil",
+      pembahasan:"PPKI membagi wilayah menjadi delapan provinsi (Sumatra, Jawa Barat, Jawa Tengah, Jawa Timur, Borneo, Sulawesi, Maluku, Sunda Kecil), masing-masing dipimpin gubernur, sebagai penerapan negara kesatuan dan Pasal 18 UUD 1945. Pembagian ini bukan federasi dan bukan buatan Jepang."},
+    { category:'TWK', question:"Manakah pasangan perundingan Indonesia–Belanda dan hasil pokoknya yang tepat?",
+      options:["Linggarjati: pengakuan de facto Belanda atas Jawa, Madura, dan Sumatra serta rencana pembentukan negara federal dalam Uni Indonesia–Belanda","Renville: pengakuan kedaulatan Indonesia atas seluruh bekas Hindia Belanda","Roem–Roijen: pembentukan Republik Indonesia Serikat","Konferensi Meja Bundar: gencatan senjata pertama antara Indonesia dan Belanda","Renville: pengembalian pemerintah Republik Indonesia ke Yogyakarta"],
+      answer:"Linggarjati: pengakuan de facto Belanda atas Jawa, Madura, dan Sumatra serta rencana pembentukan negara federal dalam Uni Indonesia–Belanda",
+      pembahasan:"Linggarjati (1946–1947) menghasilkan pengakuan de facto atas Jawa, Madura, dan Sumatra serta rencana Republik Indonesia Serikat dalam Uni Indonesia–Belanda. Renville (1948) menghasilkan garis van Mook dan wilayah RI menyempit. Roem–Roijen (Mei 1949) mengembalikan pemerintah RI ke Yogyakarta dan membuka jalan ke KMB. KMB (1949) menghasilkan penyerahan kedaulatan pada 27 Desember 1949."},
+    { category:'TWK', question:"Sekelompok anggota DPR menilai kebijakan pemerintah menaikkan tarif layanan strategis berdampak luas dan diduga bertentangan dengan undang-undang. Mereka ingin melakukan penyelidikan resmi, bukan sekadar meminta keterangan. Hak DPR yang digunakan adalah...",
+      options:["Hak angket, yaitu penyelidikan terhadap pelaksanaan undang-undang dan/atau kebijakan pemerintah yang penting, strategis, berdampak luas, dan diduga bertentangan dengan peraturan perundang-undangan","Hak interpelasi, yaitu penyelidikan terhadap pelaksanaan undang-undang oleh pemerintah","Hak menyatakan pendapat, yaitu meminta keterangan kepada pemerintah tentang kebijakan strategis","Hak budget, yaitu penyelidikan atas penggunaan APBN oleh pemerintah","Hak imunitas, yaitu perlindungan hukum bagi anggota DPR yang menyelidiki kebijakan pemerintah"],
+      answer:"Hak angket, yaitu penyelidikan terhadap pelaksanaan undang-undang dan/atau kebijakan pemerintah yang penting, strategis, berdampak luas, dan diduga bertentangan dengan peraturan perundang-undangan",
+      pembahasan:"Pasal 20A ayat (2) UUD 1945 memberi DPR hak interpelasi, hak angket, dan hak menyatakan pendapat. Interpelasi adalah hak meminta keterangan kepada pemerintah; angket adalah hak menyelidiki; hak menyatakan pendapat adalah pendapat DPR atas kebijakan pemerintah atau hasil angket. Karena yang dikehendaki adalah penyelidikan, hak yang tepat adalah angket."},
+    { category:'TWK', question:"Pasal 18B ayat (1) UUD 1945 mengakui dan menghormati satuan pemerintahan daerah yang bersifat khusus atau istimewa. Pernyataan yang tepat mengenai implementasinya adalah...",
+      options:["Daerah Istimewa Yogyakarta memiliki kekhususan pengisian jabatan gubernur oleh Sultan Hamengku Buwono yang bertakhta dan wakil gubernur oleh Adipati Paku Alam yang bertakhta, sedangkan Aceh memiliki kekhususan antara lain partai politik lokal berdasarkan UU Pemerintahan Aceh","Keistimewaan Yogyakarta berarti berstatus kerajaan berdaulat dengan hubungan diplomatik terbatas","Kekhususan Aceh berarti menetapkan hukum pidana tersendiri yang menggantikan KUHP di seluruh wilayah Indonesia","Otonomi khusus berarti daerah dapat memisahkan diri melalui referendum","Otonomi khusus dapat diberikan kepada provinsi mana pun yang mengajukan tanpa dasar undang-undang tersendiri"],
+      answer:"Daerah Istimewa Yogyakarta memiliki kekhususan pengisian jabatan gubernur oleh Sultan Hamengku Buwono yang bertakhta dan wakil gubernur oleh Adipati Paku Alam yang bertakhta, sedangkan Aceh memiliki kekhususan antara lain partai politik lokal berdasarkan UU Pemerintahan Aceh",
+      pembahasan:"Kekhususan atau keistimewaan diberikan dengan undang-undang tersendiri dan tetap dalam kerangka NKRI (UU 13/2012 tentang Keistimewaan DIY; UU 11/2006 tentang Pemerintahan Aceh yang antara lain membuka partai politik lokal). Kekhususan tidak berarti kedaulatan terpisah, hak referendum untuk berpisah, atau penggantian hukum nasional di seluruh wilayah."},
+    // --- TIU (35 soal) ---
+    // Analogi (5)
+    { category:'TIU', question:"HIPERBOLA : MELEBIH-LEBIHKAN = LITOTES : ...",
+      options:["Merendahkan atau mengecilkan kenyataan","Membandingkan langsung tanpa kata pembanding","Mempertentangkan dua hal yang berlawanan","Menyindir secara halus dengan makna berkebalikan","Mengulang kata pada awal setiap kalimat"],
+      answer:"Merendahkan atau mengecilkan kenyataan",
+      pembahasan:"Hiperbola adalah majas yang melebih-lebihkan, sedangkan litotes adalah majas yang mengecilkan atau merendahkan kenyataan (misalnya 'gubuk kami yang sederhana' untuk rumah yang besar). Pilihan lain berturut-turut adalah metafora, antitesis, ironi, dan anafora."},
+    { category:'TIU', question:"ANEMOMETER : KECEPATAN ANGIN = HIGROMETER : ...",
+      options:["Kelembapan udara","Tekanan udara","Curah hujan","Suhu udara","Arah angin"],
+      answer:"Kelembapan udara",
+      pembahasan:"Hubungannya alat ukur dan besaran yang diukur. Anemometer mengukur kecepatan angin; higrometer mengukur kelembapan udara. Tekanan udara diukur barometer, curah hujan ombrometer, suhu termometer, arah angin wind vane."},
+    { category:'TIU', question:"FILATELI : PRANGKO = NUMISMATIK : ...",
+      options:["Mata uang dan medali","Naskah kuno","Fosil","Benda purbakala","Peta kuno"],
+      answer:"Mata uang dan medali",
+      pembahasan:"Filateli adalah ilmu/hobi tentang perangko; numismatik adalah ilmu tentang mata uang dan medali. Naskah kuno dipelajari filologi, fosil paleontologi, benda purbakala arkeologi, dan peta kuno kartografi."},
+    { category:'TIU', question:"MONOPOLI : PENJUAL = MONOPSONI : ...",
+      options:["Pembeli","Penjual kecil","Produsen","Distributor","Regulator"],
+      answer:"Pembeli",
+      pembahasan:"Monopoli adalah struktur pasar dengan satu penjual yang menguasai pasar, sedangkan monopsoni adalah struktur pasar dengan satu pembeli yang menguasai pasar. Pasangan sejenisnya adalah oligopoli-oligopsoni."},
+    { category:'TIU', question:"KOMENSALISME : SATU PIHAK UNTUNG, PIHAK LAIN TIDAK TERPENGARUH = AMENSALISME : ...",
+      options:["Satu pihak dirugikan, pihak lain tidak terpengaruh","Kedua pihak dirugikan","Kedua pihak diuntungkan","Satu pihak untung, pihak lain dirugikan","Kedua pihak tidak terpengaruh"],
+      answer:"Satu pihak dirugikan, pihak lain tidak terpengaruh",
+      pembahasan:"Komensalisme: satu untung, satu netral. Amensalisme: satu dirugikan, satu netral (contoh: tumbuhan yang menghasilkan zat penghambat bagi tumbuhan lain tanpa memperoleh keuntungan). Satu untung satu rugi adalah parasitisme; kedua untung adalah mutualisme."},
+    // Sinonim (4)
+    { category:'TIU', question:"EFEMERAL = ...",
+      options:["Berumur pendek atau tidak bertahan lama","Abadi","Bertahap","Mendasar","Berulang"],
+      answer:"Berumur pendek atau tidak bertahan lama",
+      pembahasan:"Efemeral berarti berlangsung sebentar saja atau sementara. Lawan katanya adalah abadi atau kekal."},
+    { category:'TIU', question:"ABSTRUS = ...",
+      options:["Sukar dipahami","Bersifat konseptual dan tidak berwujud","Bertentangan dengan akal sehat","Terlalu sederhana","Tidak bermakna sama sekali"],
+      answer:"Sukar dipahami",
+      pembahasan:"Abstrus berarti sukar dipahami, rumit, dan tidak jelas. Jangan tertukar dengan abstrak (tidak berwujud/konseptual) atau absurd (bertentangan dengan akal sehat)."},
+    { category:'TIU', question:"INDIFEREN = ...",
+      options:["Acuh tak acuh","Berbeda pendapat","Berbeda-beda","Tidak dapat dibedakan","Menolak dengan tegas"],
+      answer:"Acuh tak acuh",
+      pembahasan:"Indiferen berarti tidak acuh, tidak peduli, atau tidak berminat. Kata ini berbeda dari diferen (berbeda)."},
+    { category:'TIU', question:"MITIGASI = ...",
+      options:["Upaya mengurangi risiko atau dampak","Upaya menghilangkan penyebab secara total","Perpindahan penduduk ke lokasi aman","Penetapan status bencana","Pemulihan kondisi pascabencana"],
+      answer:"Upaya mengurangi risiko atau dampak",
+      pembahasan:"Mitigasi adalah serangkaian upaya mengurangi risiko atau dampak, misalnya dampak bencana. Penetapan status dan pemulihan merupakan tahap lain dalam penanggulangan bencana."},
+    // Antonim (4)
+    { category:'TIU', question:"ANOMALI >< ...",
+      options:["Kelaziman","Penyimpangan","Keganjilan","Kejanggalan","Kekeliruan"],
+      answer:"Kelaziman",
+      pembahasan:"Anomali berarti penyimpangan dari keadaan yang biasa; lawan katanya adalah kelaziman atau keteraturan. Empat pilihan lain hampir sepadan dengan anomali."},
+    { category:'TIU', question:"VOLATIL >< ...",
+      options:["Stabil","Fluktuatif","Mudah menguap","Tidak menentu","Berubah-ubah"],
+      answer:"Stabil",
+      pembahasan:"Volatil berarti mudah berubah atau mudah menguap. Lawan katanya adalah stabil atau mantap. Pilihan lain bersinonim dengan volatil."},
+    { category:'TIU', question:"ALTRUISTIK >< ...",
+      options:["Egosentris","Dermawan","Filantropis","Peduli sesama","Murah hati"],
+      answer:"Egosentris",
+      pembahasan:"Altruistik berarti mengutamakan kepentingan orang lain. Lawan katanya adalah egosentris atau egois, yaitu mementingkan diri sendiri."},
+    { category:'TIU', question:"KOMPREHENSIF >< ...",
+      options:["Parsial","Menyeluruh","Lengkap","Terpadu","Holistik"],
+      answer:"Parsial",
+      pembahasan:"Komprehensif berarti mencakup secara luas dan menyeluruh. Lawan katanya adalah parsial, yaitu hanya sebagian."},
+    // Deret (7)
+    { category:'TIU', question:"Perhatikan deret berikut: 4, 5, 8, 15, 28, 49, ... Angka selanjutnya adalah...",
+      options:["70","76","80","84","88"],
+      answer:"80",
+      pembahasan:"Selisih antarsuku: 1, 3, 7, 13, 21. Selisih dari selisih (tingkat dua): 2, 4, 6, 8, sehingga berikutnya 10. Selisih berikutnya = 21 + 10 = 31, suku berikutnya = 49 + 31 = 80."},
+    { category:'TIU', question:"Perhatikan deret berikut: 5, 6, 12, 10, 11, 22, 20, 21, ... Angka selanjutnya adalah...",
+      options:["22","40","42","44","46"],
+      answer:"42",
+      pembahasan:"Pola berulang tiga langkah: +1, ×2, −2. 5→6 (+1) →12 (×2) →10 (−2) →11 (+1) →22 (×2) →20 (−2) →21 (+1) →42 (×2)."},
+    { category:'TIU', question:"Perhatikan deret berikut: 3, 96, 8, 84, 15, 72, 24, 60, ... Angka selanjutnya adalah...",
+      options:["33","35","36","48","50"],
+      answer:"35",
+      pembahasan:"Dua deret bersisipan. Suku ganjil: 3, 8, 15, 24, ... = n² − 1 untuk n = 2, 3, 4, 5, sehingga berikutnya 6² − 1 = 35. Suku genap: 96, 84, 72, 60 (turun 12), berikutnya 48. Angka setelah 60 adalah suku ganjil berikutnya, yaitu 35."},
+    { category:'TIU', question:"Perhatikan deret berikut: 3, 8, 19, 42, 89, ... Angka selanjutnya adalah...",
+      options:["178","180","182","184","190"],
+      answer:"184",
+      pembahasan:"Pola: ×2 + 2, ×2 + 3, ×2 + 4, ×2 + 5, dan seterusnya. 3×2+2 = 8; 8×2+3 = 19; 19×2+4 = 42; 42×2+5 = 89; 89×2+6 = 184."},
+    { category:'TIU', question:"Perhatikan deret berikut: 2, 9, 28, 65, 126, ... Angka selanjutnya adalah...",
+      options:["197","205","217","224","243"],
+      answer:"217",
+      pembahasan:"Setiap suku adalah pangkat tiga ditambah 1: 1³+1 = 2, 2³+1 = 9, 3³+1 = 28, 4³+1 = 65, 5³+1 = 126, sehingga berikutnya 6³+1 = 217."},
+    { category:'TIU', question:"Perhatikan deret berikut: 2, 3, 7, 13, 27, 53, ... Angka selanjutnya adalah...",
+      options:["93","101","105","107","109"],
+      answer:"107",
+      pembahasan:"Setiap suku = suku sebelumnya + 2 × suku dua tempat sebelumnya. 7 = 3 + 2×2; 13 = 7 + 2×3; 27 = 13 + 2×7; 53 = 27 + 2×13; berikutnya 53 + 2×27 = 107."},
+    { category:'TIU', question:"Perhatikan deret huruf berikut (alfabet bersifat melingkar setelah Z kembali ke A): B, D, G, K, P, V, ... Huruf selanjutnya adalah...",
+      options:["A","B","C","D","E"],
+      answer:"C",
+      pembahasan:"Urutan alfabet: 2, 4, 7, 11, 16, 22. Selisihnya bertambah 1: 2, 3, 4, 5, 6, sehingga berikutnya 7. 22 + 7 = 29; karena alfabet hanya 26 huruf, 29 − 26 = 3, yaitu huruf C."},
+    // Logika (6)
+    { category:'TIU', question:"Semua auditor internal bersertifikasi. Tidak ada orang bersertifikasi yang melanggar kode etik. Sebagian pegawai inspektorat melanggar kode etik. Kesimpulan yang PASTI benar adalah...",
+      options:["Sebagian pegawai inspektorat bukan auditor internal","Semua pegawai inspektorat adalah auditor internal","Sebagian auditor internal melanggar kode etik","Semua pegawai inspektorat bersertifikasi","Tidak ada pegawai inspektorat yang auditor internal"],
+      answer:"Sebagian pegawai inspektorat bukan auditor internal",
+      pembahasan:"Pegawai inspektorat yang melanggar kode etik pasti tidak bersertifikasi (premis 2). Karena semua auditor internal bersertifikasi (premis 1), pegawai yang tidak bersertifikasi itu bukan auditor internal. Jadi sebagian pegawai inspektorat bukan auditor internal. Pilihan 'tidak ada pegawai inspektorat yang auditor internal' berlebihan karena pegawai yang tidak melanggar mungkin auditor."},
+    { category:'TIU', question:"Jika suatu laporan keuangan diaudit, maka ditemukan selisih atau opini wajar diberikan. Pada laporan Dinas Z tidak ditemukan selisih dan opini wajar tidak diberikan. Maka...",
+      options:["Laporan keuangan Dinas Z tidak diaudit","Laporan keuangan Dinas Z diaudit dan hasilnya nihil","Laporan keuangan Dinas Z pasti mengandung selisih","Laporan keuangan Dinas Z diaudit tetapi tidak ditemukan selisih","Tidak dapat ditarik kesimpulan apa pun"],
+      answer:"Laporan keuangan Dinas Z tidak diaudit",
+      pembahasan:"Bentuk P → (Q ∨ R). Diketahui ¬Q dan ¬R, sehingga ¬(Q ∨ R). Dengan modus tollens, ¬P: laporan tidak diaudit."},
+    { category:'TIU', question:"Lima pegawai (Panji, Qori, Rangga, Sinta, Tono) masing-masing piket pada satu hari berbeda, Senin sampai Jumat. Rangga tidak piket pada hari pertama maupun hari terakhir. Panji piket tepat sehari sebelum Qori. Tono piket lebih awal daripada Sinta, dan Sinta piket lebih awal daripada Rangga. Siapa yang piket pada hari Kamis?",
+      options:["Panji","Qori","Rangga","Sinta","Tono"],
+      answer:"Panji",
+      pembahasan:"Karena Tono < Sinta < Rangga, Rangga minimal di hari ke-3, dan bukan hari ke-5 (syarat 1), jadi hari ke-3 atau ke-4. Jika Rangga hari ke-4, sisa hari 1, 2, 3, 5 tidak memungkinkan Panji–Qori berurutan sambil Tono dan Sinta sebelum Rangga. Maka Rangga hari ke-3: Tono Senin, Sinta Selasa, Rangga Rabu, Panji Kamis, Qori Jumat. Yang piket Kamis: Panji."},
+    { category:'TIU', question:"Tepat satu dari tiga pegawai (Dimas, Erna, Fajar) membocorkan dokumen. Dimas berkata: 'Erna yang membocorkan.' Erna berkata: 'Bukan aku yang membocorkan.' Fajar berkata: 'Bukan aku yang membocorkan.' Diketahui tepat satu dari ketiga pernyataan itu benar. Siapa yang membocorkan dokumen?",
+      options:["Dimas","Erna","Fajar","Dimas atau Erna","Tidak dapat ditentukan"],
+      answer:"Fajar",
+      pembahasan:"Pernyataan Dimas dan Erna saling bertentangan (yang satu benar berarti yang lain salah), sehingga tepat satu di antara keduanya selalu benar. Agar total hanya satu yang benar, pernyataan Fajar harus salah, artinya Fajar yang membocorkan. Cek: jika pelaku Dimas atau Erna, pernyataan Fajar benar sehingga ada dua pernyataan benar (bertentangan dengan diketahui)."},
+    { category:'TIU', question:"Pernyataan: 'Jika seluruh anggaran terserap, maka semua program terlaksana atau ada revisi target.' Negasi dari pernyataan tersebut adalah...",
+      options:["Seluruh anggaran terserap, tetapi ada program yang tidak terlaksana dan tidak ada revisi target","Seluruh anggaran terserap, tetapi ada program yang tidak terlaksana atau tidak ada revisi target","Tidak seluruh anggaran terserap, dan ada program yang tidak terlaksana serta tidak ada revisi target","Seluruh anggaran terserap, dan semua program terlaksana tanpa revisi target","Jika tidak seluruh anggaran terserap, maka ada program tidak terlaksana dan tidak ada revisi target"],
+      answer:"Seluruh anggaran terserap, tetapi ada program yang tidak terlaksana dan tidak ada revisi target",
+      pembahasan:"Negasi P → (Q ∨ R) adalah P ∧ ¬(Q ∨ R) = P ∧ ¬Q ∧ ¬R. P: seluruh anggaran terserap. ¬Q: ada program yang tidak terlaksana. ¬R: tidak ada revisi target. Semuanya terpenuhi bersamaan (menggunakan 'dan', bukan 'atau')."},
+    { category:'TIU', question:"Empat staf (Gilang, Hana, Ilham, Jihan) bekerja di divisi berbeda (Keuangan, SDM, Hukum, TI) dengan masa kerja berbeda (1, 3, 5, dan 8 tahun). (1) Staf Hukum lebih senior daripada staf TI, tetapi lebih junior daripada Gilang. (2) Hana bukan staf TI dan bukan staf Keuangan. (3) Jihan lebih senior daripada Ilham. (4) Staf SDM bermasa kerja tepat 3 tahun. (5) Ilham dan Jihan bukan staf SDM. Siapakah staf Hukum dan berapa masa kerjanya?",
+      options:["Jihan, 5 tahun","Hana, 5 tahun","Jihan, 8 tahun","Ilham, 3 tahun","Gilang, 8 tahun"],
+      answer:"Jihan, 5 tahun",
+      pembahasan:"Dari (2), (5) dan (4): SDM hanya dapat Gilang atau Hana; karena Gilang lebih senior daripada staf Hukum yang lebih senior daripada staf TI (Gilang minimal 5 tahun), Gilang bukan SDM (3 tahun). Jadi Hana SDM (3 tahun). Hana bukan Keuangan dan bukan TI, sehingga Gilang Keuangan, dan sisa Ilham serta Jihan mengisi Hukum dan TI. Dari (3) Jihan lebih senior daripada Ilham, dan (1) Hukum lebih senior daripada TI, sehingga Jihan Hukum, Ilham TI. Masa kerja tersisa 1, 5, 8: Gilang 8, Jihan 5, Ilham 1."},
+    // Hitungan (5)
+    { category:'TIU', question:"Dari 80 pegawai, 52 orang lulus tes Bahasa Inggris, 46 orang lulus tes Komputer, dan 10 orang tidak lulus keduanya. Berapa banyak pegawai yang lulus tepat satu tes?",
+      options:["28","34","42","46","70"],
+      answer:"42",
+      pembahasan:"Lulus minimal satu tes = 80 − 10 = 70. Lulus keduanya = 52 + 46 − 70 = 28. Lulus tepat satu = 70 − 28 = 42 (24 hanya Bahasa Inggris dan 18 hanya Komputer)."},
+    { category:'TIU', question:"Larutan asam berkonsentrasi 40% sebanyak 30 liter dicampur dengan larutan asam berkonsentrasi 10% hingga diperoleh larutan berkonsentrasi 25%. Berapa liter larutan 10% yang ditambahkan?",
+      options:["20","25","30","36","45"],
+      answer:"30",
+      pembahasan:"Asam awal = 0,4 × 30 = 12 liter. Misalkan ditambah x liter larutan 10%: (12 + 0,1x)/(30 + x) = 0,25 → 12 + 0,1x = 7,5 + 0,25x → 4,5 = 0,15x → x = 30 liter."},
+    { category:'TIU', question:"Kota A dan kota B berjarak 440 km. Kereta P berangkat dari A pukul 06.00 dengan kecepatan 80 km/jam menuju B. Kereta Q berangkat dari B pukul 07.00 dengan kecepatan 100 km/jam menuju A. Pada jarak berapa dari kota A kedua kereta berpapasan?",
+      options:["200 km","216 km","240 km","264 km","280 km"],
+      answer:"240 km",
+      pembahasan:"Pada pukul 07.00 kereta P sudah menempuh 80 km, sisa jarak 360 km. Kecepatan relatif 80 + 100 = 180 km/jam, sehingga bertemu 360/180 = 2 jam kemudian (pukul 09.00). Kereta P telah berjalan 3 jam, yaitu 80 × 3 = 240 km dari kota A."},
+    { category:'TIU', question:"Seorang pedagang menjual barang dengan laba 20% dari harga beli. Jika harga beli barang turun 10% sementara harga jual tidak berubah, persentase laba terhadap harga beli yang baru adalah...",
+      options:["30%","32%","33⅓%","36%","40%"],
+      answer:"33⅓%",
+      pembahasan:"Misalkan harga beli B, harga jual 1,2B. Harga beli baru 0,9B. Laba = 1,2B − 0,9B = 0,3B. Persentase laba = 0,3B / 0,9B = 1/3 = 33⅓%. Jawaban 30% adalah kekeliruan menjumlahkan 20% dan 10%."},
+    { category:'TIU', question:"Sebuah kotak berisi 5 bola merah dan 4 bola biru. Tiga bola diambil sekaligus secara acak tanpa pengembalian. Peluang terambil tepat 2 bola merah adalah...",
+      options:["10/21","5/14","20/63","25/63","4/9"],
+      answer:"10/21",
+      pembahasan:"Banyak cara mengambil 3 bola dari 9 = C(9,3) = 84. Tepat 2 merah dan 1 biru = C(5,2) × C(4,1) = 10 × 4 = 40. Peluang = 40/84 = 10/21."},
+    // Figural (4)
+    { category:'TIU', question: figIntro("Perhatikan urutan jam berikut. Tentukan jam yang tepat untuk mengisi posisi yang kosong:") + row([clockHands(1,10), clockHands(3,35), clockHands(6,0), clockHands(8,25), qMark()]),
+      options:[clockHands(10,50), clockHands(11,10), clockHands(10,25), clockHands(9,50), clockHands(11,50)],
+      answer:clockHands(10,50),
+      pembahasan:"Setiap langkah waktu bertambah 2 jam 25 menit: 01.10 → 03.35 → 06.00 → 08.25 → 10.50. Jarum pendek berada di dekat angka 11 (10.50) dan jarum panjang menunjuk menit ke-50."},
+    { category:'TIU', question: figIntro("Perhatikan urutan kartu domino berikut. Tentukan kartu domino yang tepat untuk mengisi posisi yang kosong:") + row([dominoDots(1,6), dominoDots(2,4), dominoDots(3,5), dominoDots(4,3), dominoDots(5,4), qMark()]),
+      options:[dominoDots(6,2), dominoDots(6,3), dominoDots(6,5), dominoDots(5,2), dominoDots(6,1)],
+      answer:dominoDots(6,2),
+      pembahasan:"Bagian kiri bertambah 1 pada setiap langkah: 1, 2, 3, 4, 5, 6. Bagian kanan mengikuti pola −2, +1 secara bergantian: 6, 4, 5, 3, 4, sehingga berikutnya 4 − 2 = 2. Kartu yang tepat adalah (6, 2)."},
+    { category:'TIU', question: figIntro("Perhatikan matriks 3×3 berikut. Setiap baris memiliki pola yang sama antara dua gambar pertama dan gambar ketiga. Tentukan gambar yang tepat untuk mengisi posisi yang kosong:") + '<div style="display:flex;flex-direction:column;gap:10px;">' + row([stripedCircle(1,'#1e3a8a'), stripedCircle(2,'#dc2626'), stripedCircle(3,'#16a34a')]) + row([stripedCircle(2,'#16a34a'), stripedCircle(1,'#1e3a8a'), stripedCircle(3,'#dc2626')]) + row([stripedCircle(1,'#16a34a'), stripedCircle(3,'#dc2626'), qMark()]) + '</div>',
+      options:[stripedCircle(4,'#1e3a8a'), stripedCircle(4,'#16a34a'), stripedCircle(4,'#dc2626'), stripedCircle(3,'#1e3a8a'), stripedCircle(5,'#1e3a8a')],
+      answer:stripedCircle(4,'#1e3a8a'),
+      pembahasan:"Jumlah garis pada gambar ketiga adalah jumlah garis gambar pertama dan kedua (1+2 = 3; 2+1 = 3; 1+3 = 4). Warna gambar ketiga adalah warna yang tidak muncul pada dua gambar sebelumnya dalam baris itu (biru+merah → hijau; hijau+biru → merah; hijau+merah → biru). Maka gambar yang kosong berjumlah 4 garis berwarna biru."},
+    { category:'TIU', question: figIntro("Perhatikan urutan berikut. Tentukan gambar selanjutnya yang tepat:") + row([crossArms(1,'#1e3a8a'), crossArms(2,'#dc2626'), crossArms(3,'#16a34a'), crossArms(4,'#1e3a8a'), crossArms(1,'#dc2626'), qMark()]),
+      options:[crossArms(2,'#16a34a'), crossArms(2,'#dc2626'), crossArms(1,'#16a34a'), crossArms(3,'#16a34a'), crossArms(2,'#1e3a8a')],
+      answer:crossArms(2,'#16a34a'),
+      pembahasan:"Jumlah lengan terisi berulang 1, 2, 3, 4, lalu kembali ke 1 (siklus empat), sehingga langkah ke-6 berjumlah 2 lengan. Warna berulang dalam siklus tiga: biru, merah, hijau, biru, merah, sehingga langkah ke-6 berwarna hijau. Jawaban: dua lengan berwarna hijau."},
+    // --- TKP (45 soal) ---
+    // Pelayanan Publik
+    { category:'TKP', question:"Anda bertugas di meja informasi kantor perizinan. Antrean sangat panjang. Seorang lansia sudah menunggu dua jam, sementara seorang pengusaha yang dikenal berpengaruh menawarkan 'uang terima kasih' agar berkasnya didahulukan. Sikap Anda...",
+      options:[{text:"Menolak tawaran itu dengan sopan, menjelaskan bahwa layanan gratis dan berurutan, sambil mengarahkan lansia ke jalur prioritas yang tersedia dan melaporkan upaya pemberian uang tersebut kepada atasan",score:5},
+               {text:"Menolak tawaran itu dan meminta pengusaha kembali mengantre sesuai nomor tanpa penjelasan tambahan",score:4},
+               {text:"Menerima uang itu sebagai titipan lalu mengembalikannya setelah berkas selesai",score:2},
+               {text:"Mendahulukan pengusaha karena khawatir menimbulkan masalah dengan orang berpengaruh",score:1},
+               {text:"Menyarankan lansia pulang dan datang lagi besok karena antrean terlalu panjang",score:2}],
+      pembahasan:"Pelayanan publik harus adil, tidak diskriminatif, dan bebas gratifikasi. Jawaban terbaik menolak dengan sopan, menjaga hak antrean, memberi prioritas kepada lansia sesuai prosedur, dan melaporkan upaya suap. Menolak tanpa langkah lain (4) masih baik tetapi kurang komprehensif; menerima 'titipan' (2) tetap menyalahi integritas."},
+    { category:'TKP', question:"Aplikasi pengajuan layanan daring di kantor Anda mengalami gangguan. Seorang warga datang langsung dengan dokumen yang belum lengkap, sementara instruksi atasan adalah tidak menerima berkas tidak lengkap. Sikap Anda...",
+      options:[{text:"Menjelaskan dokumen yang kurang secara rinci, memberi daftar periksa tertulis, menawarkan pencatatan awal bila diperbolehkan prosedur, dan menginformasikan cara memperbarui berkas setelah aplikasi pulih",score:5},
+               {text:"Menolak berkas dan meminta warga kembali setelah aplikasi pulih tanpa penjelasan tambahan",score:2},
+               {text:"Menerima berkas apa adanya agar warga tidak repot, lalu melengkapi sendiri dokumen yang kurang",score:1},
+               {text:"Menjelaskan dokumen yang kurang secara lisan dan meminta warga melengkapinya",score:4},
+               {text:"Meminta warga menghubungi call center karena gangguan berada di luar kewenangan Anda",score:3}],
+      pembahasan:"Jawaban terbaik tetap mematuhi aturan (tidak menerima berkas tidak lengkap secara resmi) sambil membantu warga dengan informasi jelas, daftar periksa, dan solusi selama gangguan. Melengkapi dokumen sendiri (1) adalah manipulasi berkas."},
+    { category:'TKP', question:"Warga marah di loket karena permohonan KTP-el mereka tertunda berminggu-minggu akibat blanko habis. Ia berbicara dengan nada tinggi di depan pengunjung lain. Sikap Anda...",
+      options:[{text:"Mengajak warga ke tempat yang lebih tenang, mendengarkan keluhannya, menjelaskan penyebab dan estimasi penyelesaian secara jujur, menawarkan surat keterangan sementara bila tersedia, dan mencatat keluhan untuk ditindaklanjuti",score:5},
+               {text:"Meminta warga tenang dan mengancam akan memanggil petugas keamanan bila terus berteriak",score:2},
+               {text:"Menjelaskan bahwa blanko habis dan meminta warga bersabar",score:3},
+               {text:"Mengajak warga ke tempat tenang lalu menjelaskan penyebab dan menawarkan surat keterangan sementara",score:4},
+               {text:"Mengabaikan warga sampai emosinya reda",score:1}],
+      pembahasan:"Warga yang marah perlu didengar, diberi kepastian, dan ditawari solusi sementara. Sikap terbaik memadukan empati, transparansi, solusi, dan pencatatan tindak lanjut. Mengabaikan (1) atau mengancam (2) memperburuk pelayanan."},
+    { category:'TKP', question:"Dalam pekerjaan Anda menemukan bahwa satu tahap verifikasi dalam prosedur layanan ternyata tidak diperlukan karena datanya sudah tersedia di sistem lain, sehingga warga harus menunggu dua hari tambahan. Sikap Anda...",
+      options:[{text:"Menyusun usulan penyederhanaan dengan data waktu tunggu dan dasar aturan, mendiskusikannya dengan atasan dan unit terkait, serta mengusulkan uji coba sebelum diterapkan penuh",score:5},
+               {text:"Menghapus tahap tersebut secara sepihak karena Anda yakin tidak diperlukan",score:1},
+               {text:"Tetap menjalankan prosedur sesuai aturan tanpa menyampaikan temuan",score:2},
+               {text:"Menyampaikan temuan secara lisan kepada rekan tanpa tindak lanjut resmi",score:3},
+               {text:"Menyampaikan usulan tertulis kepada atasan tanpa data pendukung",score:4}],
+      pembahasan:"Inovasi harus melalui jalur resmi dan berbasis data. Menghapus prosedur sepihak (1) melanggar aturan; diam (2) menghambat perbaikan; usulan tanpa data (4) kurang kuat dibandingkan usulan berbasis data dan uji coba (5)."},
+    { category:'TKP', question:"Seorang penyandang disabilitas netra datang ke kantor Anda untuk mengurus dokumen, tetapi formulir hanya tersedia dalam bentuk cetak dan ia tidak didampingi siapa pun. Sikap Anda...",
+      options:[{text:"Menawarkan bantuan pembacaan dan pengisian formulir dengan persetujuannya, memastikan ia memahami isinya, menjaga kerahasiaan datanya, dan mengusulkan penyediaan format yang lebih ramah disabilitas",score:5},
+               {text:"Meminta ia datang kembali bersama pendamping",score:2},
+               {text:"Mengisi formulir untuknya tanpa banyak bertanya agar cepat selesai",score:3},
+               {text:"Membantu membacakan dan mengisi formulir dengan persetujuannya",score:4},
+               {text:"Mengarahkannya ke loket lain tanpa memastikan ia terlayani",score:1}],
+      pembahasan:"Pelayanan inklusif menghormati otonomi, martabat, dan kerahasiaan penyandang disabilitas serta mendorong perbaikan sistem. Membantu dengan persetujuan (4) sudah baik; ditambah pemahaman, kerahasiaan, dan usulan perbaikan (5) lebih lengkap."},
+    { category:'TKP', question:"Seorang rekan menolak melayani warga yang menganut kepercayaan minoritas dengan alasan keyakinan pribadi, padahal warga tersebut berhak atas layanan administrasi kependudukan. Sikap Anda...",
+      options:[{text:"Segera melayani warga tersebut sesuai prosedur, kemudian mengingatkan rekan secara pribadi tentang kewajiban pelayanan nondiskriminatif dan melaporkan kepada atasan bila sikap itu berulang",score:5},
+               {text:"Membiarkan rekan Anda karena itu keyakinan pribadinya",score:1},
+               {text:"Melayani warga itu lalu tidak mengatakan apa-apa kepada siapa pun",score:3},
+               {text:"Meminta warga pindah ke loket lain untuk menghindari konflik dengan rekan",score:2},
+               {text:"Melayani warga itu dan mengingatkan rekan secara pribadi",score:4}],
+      pembahasan:"Pelayanan publik bersifat nondiskriminatif. Warga harus segera terlayani; pembinaan dilakukan secara persuasif, dengan eskalasi bila berulang. Memindahkan warga (2) atau membiarkan (1) mengabaikan hak warga."},
+    { category:'TKP', question:"Survei kepuasan masyarakat menunjukkan skor terendah pada kecepatan respons pengaduan. Atasan meminta perbaikan dalam sebulan. Sikap Anda...",
+      options:[{text:"Menganalisis data pengaduan untuk menemukan penyebab keterlambatan, menyusun standar waktu tanggapan, membagi tugas penanganan, dan memantau hasilnya setiap minggu",score:5},
+               {text:"Meminta seluruh staf bekerja lebih cepat tanpa mengubah cara kerja",score:2},
+               {text:"Menutup kanal pengaduan sementara agar beban berkurang",score:1},
+               {text:"Membuat laporan bahwa target tercapai dengan menghitung ulang skor",score:1},
+               {text:"Menambah petugas pada kanal pengaduan tanpa analisis penyebab",score:3}],
+      pembahasan:"Perbaikan layanan harus berbasis akar masalah dan terukur. Menambah petugas (3) bisa membantu tetapi tidak menjamin penyebab teratasi; manipulasi skor (1) dan menutup kanal (1) merugikan warga."},
+    { category:'TKP', question:"Seorang warga mengadu ke kantor kelurahan Anda tentang jalan provinsi yang rusak, yang jelas bukan kewenangan kelurahan. Sikap Anda...",
+      options:[{text:"Mencatat pengaduan, menjelaskan kewenangannya, meneruskannya secara resmi ke instansi berwenang, dan memberi tahu warga nomor tiket atau perkembangannya",score:5},
+               {text:"Menyarankan warga mengadu sendiri ke instansi yang berwenang",score:3},
+               {text:"Menolak pengaduan karena bukan kewenangan kelurahan",score:1},
+               {text:"Mencatat pengaduan dan meneruskannya ke instansi berwenang tanpa memberi kabar kepada warga",score:4},
+               {text:"Menjanjikan jalan akan segera diperbaiki agar warga tenang",score:1}],
+      pembahasan:"Pelayanan yang baik tidak berhenti pada batas kewenangan, melainkan meneruskan dan memberi kepastian. Janji yang tidak dapat dipenuhi (1) merusak kepercayaan."},
+    // Jejaring Kerja
+    { category:'TKP', question:"Anda memimpin proyek lintas instansi. Instansi mitra terlambat menyerahkan data yang dibutuhkan, sementara tenggat tinggal tiga hari. Sikap Anda...",
+      options:[{text:"Menghubungi mitra untuk memahami kendalanya, menawarkan bantuan teknis, menyepakati tenggat baru yang realistis, dan melaporkan risiko keterlambatan kepada atasan beserta rencana mitigasi",score:5},
+               {text:"Menunggu mitra menyerahkan data sambil mengerjakan bagian lain",score:2},
+               {text:"Mengirim surat teguran keras kepada mitra dengan tembusan pimpinan",score:2},
+               {text:"Menghubungi mitra dan meminta data segera dikirim",score:4},
+               {text:"Menyusun data sendiri dari sumber tidak resmi agar proyek selesai tepat waktu",score:1}],
+      pembahasan:"Kolaborasi lintas instansi membutuhkan komunikasi aktif, empati terhadap kendala, dan manajemen risiko. Data dari sumber tidak resmi (1) mengorbankan akurasi."},
+    { category:'TKP', question:"Dua rekan kerja Anda berselisih tajam dan masing-masing mencoba menarik Anda ke pihaknya, sehingga kerja tim terganggu. Sikap Anda...",
+      options:[{text:"Bersikap netral, mendengarkan keduanya, mengarahkan mereka berdiskusi langsung berfokus pada tujuan tim, dan meminta bantuan atasan sebagai mediator bila tidak selesai",score:5},
+               {text:"Memihak rekan yang lebih dekat dengan Anda",score:1},
+               {text:"Menghindari keduanya sampai konflik reda",score:2},
+               {text:"Mengingatkan keduanya agar tidak membawa masalah pribadi ke pekerjaan",score:4},
+               {text:"Menceritakan konflik itu kepada rekan lain untuk mencari dukungan",score:1}],
+      pembahasan:"Konflik diselesaikan dengan netralitas, dialog, dan mediasi bila perlu. Menghindar (2) tidak menyelesaikan masalah; bergosip (1) memperburuk keadaan."},
+    { category:'TKP', question:"Dalam rapat koordinasi antarinstansi, usulan Anda ditolak mayoritas peserta tanpa alasan yang jelas. Sikap Anda...",
+      options:[{text:"Meminta masukan dan alasan penolakan secara sopan, mencatat keberatan, memperbaiki usulan berdasarkan data, dan menyampaikannya kembali pada pertemuan berikut",score:5},
+               {text:"Menerima keputusan tanpa berkomentar",score:3},
+               {text:"Mengungkapkan kekecewaan di forum karena merasa tidak dihargai",score:1},
+               {text:"Meminta masukan dan alasan penolakan secara sopan",score:4},
+               {text:"Menjalankan usulan Anda secara diam-diam di unit Anda sendiri",score:1}],
+      pembahasan:"Sikap dewasa dalam jejaring kerja adalah menggali alasan, memperbaiki, dan mengajukan ulang. Melaksanakan usulan secara diam-diam (1) melanggar keputusan bersama."},
+    { category:'TKP', question:"Sebagai pegawai baru, Anda menyadari seorang rekan senior enggan membagikan informasi penting yang Anda butuhkan untuk menyelesaikan tugas. Sikap Anda...",
+      options:[{text:"Menjelaskan kebutuhan Anda dengan sopan, menghargai pengalamannya dengan meminta arahan, membangun hubungan kerja secara bertahap, dan mencari sumber resmi lain bila tetap terhambat",score:5},
+               {text:"Mengeluh kepada atasan bahwa senior itu tidak kooperatif tanpa mencoba berbicara langsung",score:2},
+               {text:"Mengerjakan tugas berdasarkan perkiraan tanpa informasi lengkap",score:1},
+               {text:"Meminta informasi itu kepada senior lain",score:3},
+               {text:"Menjelaskan kebutuhan Anda kepada senior dengan sopan dan meminta arahan",score:4}],
+      pembahasan:"Membangun jejaring kerja dimulai dari komunikasi langsung yang santun dan menghargai pengalaman. Bekerja berdasarkan perkiraan (1) berisiko menghasilkan kesalahan."},
+    { category:'TKP', question:"Instansi Anda bekerja sama dengan sebuah komunitas relawan yang bekerja cepat dan fleksibel, sedangkan instansi Anda terikat prosedur administrasi. Perbedaan ini menimbulkan gesekan. Sikap Anda...",
+      options:[{text:"Memetakan kebutuhan dan batasan kedua pihak, menyepakati pembagian peran serta mekanisme pelaporan yang sederhana tetapi akuntabel, dan menjaga komunikasi rutin",score:5},
+               {text:"Meminta komunitas mengikuti seluruh prosedur instansi tanpa penyesuaian",score:2},
+               {text:"Membiarkan komunitas bekerja sendiri tanpa pelaporan agar tidak terhambat",score:1},
+               {text:"Membatalkan kerja sama karena sulit diselaraskan",score:1},
+               {text:"Menyederhanakan sebagian prosedur agar komunitas lebih mudah bekerja sama",score:4}],
+      pembahasan:"Kolaborasi lintas budaya kerja perlu kesepakatan peran dan akuntabilitas. Menyederhanakan prosedur (4) membantu, tetapi kesepakatan peran dan komunikasi rutin (5) lebih menyeluruh."},
+    { category:'TKP', question:"Dalam tim Anda ada anggota yang hampir tidak berkontribusi, tetapi meminta namanya dicantumkan dalam laporan hasil kerja tim. Sikap Anda...",
+      options:[{text:"Membicarakan hal ini secara pribadi dengan anggota tersebut, memberinya kesempatan berkontribusi pada tahap tersisa, dan melaporkan kontribusi aktual anggota secara jujur kepada atasan",score:5},
+               {text:"Mencantumkan namanya agar tidak menimbulkan konflik",score:1},
+               {text:"Menolak mencantumkan namanya tanpa penjelasan",score:2},
+               {text:"Menceritakan hal ini kepada seluruh tim di forum terbuka",score:2},
+               {text:"Mencantumkan namanya sambil menegur secara halus agar bekerja lebih baik",score:3}],
+      pembahasan:"Kejujuran atas kontribusi dijaga dengan pendekatan pribadi dan kesempatan memperbaiki. Mencantumkan nama tanpa kontribusi (1) tidak jujur; mempermalukan di forum terbuka (2) tidak profesional."},
+    { category:'TKP', question:"Atasan langsung Anda menginstruksikan untuk memprioritaskan tugas A, sedangkan atasan dari unit lain meminta Anda memprioritaskan tugas B yang tenggatnya sama. Sikap Anda...",
+      options:[{text:"Menjelaskan kedua permintaan kepada atasan langsung, meminta penetapan prioritas, lalu memberi tahu atasan unit lain mengenai keputusan dan jadwal penyelesaian yang realistis",score:5},
+               {text:"Mengerjakan tugas B karena berasal dari pejabat yang lebih tinggi",score:2},
+               {text:"Mengerjakan keduanya sekaligus tanpa melaporkan kendala",score:2},
+               {text:"Menanyakan kepada rekan mana yang sebaiknya dikerjakan lebih dulu",score:3},
+               {text:"Melaporkan kedua permintaan kepada atasan langsung dan menunggu arahan",score:4}],
+      pembahasan:"Konflik prioritas diselesaikan melalui hierarki dan komunikasi terbuka. Melaporkan lalu menindaklanjuti dengan komunikasi kepada pihak lain (5) lebih tuntas dibandingkan hanya menunggu arahan (4)."},
+    // Sosial Budaya
+    { category:'TKP', question:"Anda mengikuti pelatihan di sebuah desa adat yang melarang aktivitas tertentu pada hari-hari tertentu, sedangkan jadwal pelatihan sudah ditetapkan pada hari itu. Sikap Anda...",
+      options:[{text:"Berkoordinasi dengan panitia dan tokoh adat untuk memahami aturan, mengusulkan penyesuaian jadwal atau bentuk kegiatan yang tetap menghormati adat, dan menyampaikannya kepada peserta",score:5},
+               {text:"Tetap melaksanakan sesuai jadwal karena sudah direncanakan",score:1},
+               {text:"Membatalkan pelatihan tanpa pemberitahuan kepada tokoh adat",score:2},
+               {text:"Meminta peserta mengikuti aturan adat tanpa berkoordinasi dengan panitia",score:3},
+               {text:"Berkonsultasi dengan panitia untuk menyesuaikan jadwal",score:4}],
+      pembahasan:"Menghormati adat setempat dilakukan dengan dialog dan penyesuaian yang terkoordinasi. Memaksakan jadwal (1) mengabaikan kearifan lokal."},
+    { category:'TKP', question:"Anda dimutasi ke daerah yang bahasa dan kebiasaannya sangat berbeda. Warga awalnya bersikap tertutup kepada Anda. Sikap Anda...",
+      options:[{text:"Mempelajari bahasa dan kebiasaan setempat, hadir dalam kegiatan warga, meminta bimbingan tokoh masyarakat, dan membangun kepercayaan secara bertahap melalui pelayanan yang konsisten",score:5},
+               {text:"Tetap berkomunikasi dengan bahasa Anda sendiri dan menunggu warga menyesuaikan diri",score:2},
+               {text:"Membatasi interaksi hanya pada urusan pekerjaan",score:3},
+               {text:"Mengajukan permohonan pindah karena sulit beradaptasi",score:1},
+               {text:"Mempelajari bahasa setempat dan menyapa warga dengan ramah",score:4}],
+      pembahasan:"Adaptasi sosial-budaya membutuhkan inisiatif belajar dan partisipasi. Menunggu warga menyesuaikan diri (2) atau menyerah (1) tidak sejalan dengan sikap melayani."},
+    { category:'TKP', question:"Kantor Anda mengadakan acara bersama menjelang hari raya keagamaan salah satu agama. Sebagian rekan beragama lain merasa canggung untuk ikut hadir. Sikap Anda...",
+      options:[{text:"Memastikan acara bersifat inklusif dengan mengundang semua rekan tanpa paksaan, menghormati pilihan untuk tidak hadir, dan mengusulkan kegiatan kebersamaan yang dapat diikuti lintas agama",score:5},
+               {text:"Mewajibkan seluruh rekan hadir demi kekompakan",score:1},
+               {text:"Membatalkan acara agar tidak menimbulkan perbedaan",score:2},
+               {text:"Mengadakan acara hanya untuk rekan yang seagama",score:2},
+               {text:"Mengundang semua rekan tanpa paksaan dan menghormati keputusan mereka",score:4}],
+      pembahasan:"Toleransi diwujudkan dengan inklusivitas dan penghormatan pada pilihan. Mewajibkan (1) melanggar kebebasan beragama, membatalkan (2) menghilangkan kebersamaan."},
+    { category:'TKP', question:"Di grup pesan kantor, seorang rekan mengirim lelucon yang merendahkan suku tertentu, dan beberapa rekan lain tertawa. Salah satu anggota grup berasal dari suku itu dan terdiam. Sikap Anda...",
+      options:[{text:"Menegur di jalur pribadi rekan tersebut bahwa lelucon itu menyinggung, menghubungi rekan yang tersinggung untuk menunjukkan dukungan, dan mengusulkan aturan etika komunikasi grup",score:5},
+               {text:"Ikut tertawa agar suasana tetap akrab",score:1},
+               {text:"Mengabaikan karena hanya bercanda",score:2},
+               {text:"Menegur rekan itu terang-terangan di grup dengan kata-kata keras",score:3},
+               {text:"Menegur rekan tersebut secara pribadi bahwa lelucon itu menyinggung",score:4}],
+      pembahasan:"Ujaran berbau SARA perlu ditangani dengan tegas namun beretika; dukungan kepada pihak yang tersinggung dan aturan grup memperkuat solusi. Menegur keras di depan umum (3) berpotensi memicu konflik."},
+    { category:'TKP', question:"Program pemerintah yang Anda kelola berupa penanaman pohon di kawasan konservasi, tetapi lokasinya berdekatan dengan tempat ritual adat masyarakat setempat yang dianggap sakral. Sikap Anda...",
+      options:[{text:"Berdialog dengan tokoh adat untuk memetakan area sakral, menyesuaikan lokasi penanaman, dan melibatkan masyarakat sebagai mitra dalam pelaksanaan program",score:5},
+               {text:"Melanjutkan penanaman sesuai rencana karena program sudah disetujui",score:1},
+               {text:"Menghentikan program sepenuhnya tanpa mencari solusi",score:2},
+               {text:"Memindahkan lokasi tanpa menjelaskan kepada masyarakat",score:3},
+               {text:"Meminta izin tokoh adat lalu melanjutkan program sesuai rencana",score:4}],
+      pembahasan:"Program pemerintah harus selaras dengan kearifan lokal melalui partisipasi. Memindahkan lokasi tanpa komunikasi (3) belum membangun kepercayaan."},
+    { category:'TKP', question:"Warga pendatang dan warga asli di lingkungan Anda berselisih mengenai penggunaan fasilitas umum. Kedua pihak meminta Anda sebagai perangkat lingkungan berpihak. Sikap Anda...",
+      options:[{text:"Mempertemukan kedua pihak dalam forum musyawarah, mendengarkan seluruh pendapat, mencari kesepakatan berdasarkan kepentingan bersama, dan membuat aturan penggunaan yang disepakati tertulis",score:5},
+               {text:"Membela warga asli karena lebih dahulu tinggal",score:1},
+               {text:"Membiarkan mereka menyelesaikan sendiri",score:2},
+               {text:"Melaporkan kedua pihak kepada pihak berwajib",score:2},
+               {text:"Mempertemukan kedua pihak dan meminta mereka berdamai",score:4}],
+      pembahasan:"Musyawarah dengan aturan tertulis menyelesaikan akar konflik. Sekadar meminta damai (4) belum menghasilkan kesepakatan konkret."},
+    { category:'TKP', question:"Lingkungan tempat tinggal Anda mengadakan gotong royong membersihkan saluran air pada hari yang sama saat Anda harus lembur menyelesaikan laporan penting. Sikap Anda...",
+      options:[{text:"Mengatur waktu sehingga tetap dapat ikut sebagian, atau mengirim perwakilan keluarga dan menyumbang tenaga atau bantuan lain, serta menyampaikan alasan ketidakhadiran secara santun kepada warga",score:5},
+               {text:"Tidak hadir tanpa kabar karena pekerjaan lebih penting",score:2},
+               {text:"Mengabaikan pekerjaan dan ikut gotong royong penuh",score:2},
+               {text:"Meminta warga menunda kegiatan sampai Anda selesai bekerja",score:1},
+               {text:"Menyampaikan alasan tidak hadir dan meminta maaf kepada warga",score:4}],
+      pembahasan:"Partisipasi sosial dan tanggung jawab kerja dapat diseimbangkan dengan pengaturan waktu dan komunikasi. Mengabaikan pekerjaan (2) melalaikan tugas."},
+    // Teknologi Informasi dan Komunikasi
+    { category:'TKP', question:"Anda menerima surel yang tampak berasal dari atasan dan meminta Anda segera mengirimkan kata sandi akun sistem kepegawaian dengan alasan pemeliharaan mendesak. Alamat pengirim sedikit berbeda dari biasanya. Sikap Anda...",
+      options:[{text:"Tidak membalas atau mengeklik tautan apa pun, memverifikasi ke atasan melalui kanal resmi, melaporkannya kepada tim keamanan siber instansi, dan mengingatkan rekan agar waspada",score:5},
+               {text:"Mengabaikan surel itu tanpa melaporkannya",score:3},
+               {text:"Mengirim kata sandi agar pemeliharaan tidak terhambat",score:1},
+               {text:"Membalas surel untuk menanyakan kebenarannya kepada pengirim",score:2},
+               {text:"Memverifikasi ke atasan melalui kanal resmi lalu menghapus surel",score:4}],
+      pembahasan:"Ciri phishing perlu ditangani dengan tidak berinteraksi dengan pengirim, verifikasi melalui kanal resmi, dan pelaporan agar ancaman dapat dicegah bagi seluruh instansi."},
+    { category:'TKP', question:"Untuk mempercepat kerja, seorang rekan membagikan berkas data pribadi warga penerima layanan melalui grup pesan pribadi. Sikap Anda...",
+      options:[{text:"Mengingatkan rekan tentang kewajiban perlindungan data pribadi, meminta berkas dihapus dari grup, mengusulkan penggunaan sistem resmi yang aman, dan melaporkan kepada atasan bila diperlukan",score:5},
+               {text:"Membiarkan karena tujuannya untuk mempercepat pekerjaan",score:1},
+               {text:"Ikut menggunakan grup itu agar tidak tertinggal informasi",score:1},
+               {text:"Menegur rekan dan meminta berkas dihapus dari grup",score:4},
+               {text:"Mengeluarkan diri dari grup tanpa menegur siapa pun",score:2}],
+      pembahasan:"Data pribadi warga wajib dilindungi. Tindakan terbaik memperbaiki praktik, menyediakan alternatif aman, dan melaporkan bila diperlukan."},
+    { category:'TKP', question:"Instansi Anda mewajibkan penggunaan aplikasi baru, tetapi seorang rekan senior yang belum akrab dengan teknologi menolak menggunakannya dan tetap memakai cara manual sehingga data tidak sinkron. Sikap Anda...",
+      options:[{text:"Menawarkan pendampingan singkat secara rutin, menunjukkan manfaat aplikasi bagi pekerjaannya, dan melaporkan kepada atasan agar disediakan pelatihan bila kendala berlanjut",score:5},
+               {text:"Menginputkan seluruh data rekan tersebut agar cepat",score:2},
+               {text:"Membiarkan sampai ada teguran dari atasan",score:2},
+               {text:"Menyindir rekan tersebut di rapat agar termotivasi",score:1},
+               {text:"Mengajarkan penggunaan aplikasi satu kali kepada rekan",score:4}],
+      pembahasan:"Transformasi digital butuh pendampingan dan dukungan organisasi. Mengerjakan sendiri (2) tidak menyelesaikan akar masalah; menyindir (1) merusak hubungan kerja."},
+    { category:'TKP', question:"Sebuah unggahan hoaks yang menyatakan instansi Anda menyalahgunakan dana bantuan menjadi viral di media sosial. Sebagai pegawai, sikap Anda...",
+      options:[{text:"Melaporkan hoaks kepada unit humas, menyiapkan data dan klarifikasi resmi yang dapat diverifikasi, membagikannya melalui kanal resmi, dan tidak menanggapi dengan emosi di kolom komentar",score:5},
+               {text:"Membalas unggahan itu dengan kata-kata keras di akun pribadi",score:1},
+               {text:"Mengabaikan karena nanti akan hilang dengan sendirinya",score:2},
+               {text:"Membagikan bantahan di media sosial pribadi tanpa berkoordinasi dengan humas",score:3},
+               {text:"Melaporkan hoaks kepada unit humas dan menunggu arahan",score:4}],
+      pembahasan:"Penanganan hoaks dilakukan secara terkoordinasi dan berbasis fakta melalui kanal resmi. Bantahan pribadi tanpa koordinasi (3) berpotensi menyulitkan."},
+    { category:'TKP', question:"Pada hari pelayanan puncak, sistem daring layanan tiba-tiba tidak dapat diakses dan warga menumpuk di kantor. Sikap Anda...",
+      options:[{text:"Menghubungi tim teknis untuk pemulihan, mengaktifkan prosedur manual darurat dengan pencatatan yang tertib, menginformasikan kondisi kepada warga, dan menyinkronkan data setelah sistem pulih",score:5},
+               {text:"Menutup layanan hingga sistem pulih tanpa informasi kepada warga",score:1},
+               {text:"Meminta warga menunggu sampai sistem pulih",score:3},
+               {text:"Melayani secara manual tanpa pencatatan agar cepat",score:2},
+               {text:"Menghubungi tim teknis dan menginformasikan kondisi kepada warga",score:4}],
+      pembahasan:"Kontinuitas layanan membutuhkan prosedur cadangan dan transparansi. Pelayanan manual tanpa pencatatan (2) membahayakan akuntabilitas data."},
+    { category:'TKP', question:"Saat menguji sistem internal, Anda menemukan celah keamanan yang memungkinkan siapa pun melihat data sejumlah pegawai. Sikap Anda...",
+      options:[{text:"Segera melaporkannya kepada pengelola sistem secara tertulis dengan bukti yang jelas, tidak menyebarkan atau memanfaatkan celah tersebut, dan membantu pengujian setelah perbaikan",score:5},
+               {text:"Mencoba mengakses data yang bisa dilihat untuk memastikan seberapa parah celahnya",score:1},
+               {text:"Membiarkannya karena bukan bagian tugas Anda",score:2},
+               {text:"Menceritakan celah tersebut kepada rekan-rekan agar berhati-hati",score:2},
+               {text:"Melaporkan celah tersebut kepada rekan yang mengelola sistem secara lisan",score:4}],
+      pembahasan:"Temuan celah keamanan dilaporkan secara resmi dan tidak dieksploitasi. Menyebarkan informasi (2) justru meningkatkan risiko."},
+    { category:'TKP', question:"Atasan meminta Anda memanfaatkan aplikasi kecerdasan buatan generatif publik untuk merapikan laporan yang memuat data internal sensitif instansi. Sikap Anda...",
+      options:[{text:"Menyampaikan risiko kebocoran data kepada atasan, mengusulkan penggunaan layanan yang disetujui instansi atau menghapus data sensitif terlebih dahulu, dan tetap menyelesaikan laporan tepat waktu",score:5},
+               {text:"Mengunggah seluruh laporan ke aplikasi tersebut sesuai instruksi",score:1},
+               {text:"Menolak tugas tersebut tanpa memberi alternatif",score:2},
+               {text:"Mengerjakan laporan secara manual tanpa memberi tahu alasan kepada atasan",score:3},
+               {text:"Menyampaikan risiko kebocoran data kepada atasan dan meminta arahan",score:4}],
+      pembahasan:"Pemanfaatan teknologi harus memperhatikan keamanan data. Solusi yang komunikatif dan tetap menyelesaikan tugas (5) lebih baik daripada menolak atau diam (2, 3)."},
+    // Profesionalisme
+    { category:'TKP', question:"Atasan meminta Anda menaikkan angka realisasi kegiatan dalam laporan agar target kinerja unit tercapai, padahal realisasi sebenarnya di bawah target. Sikap Anda...",
+      options:[{text:"Menyampaikan data sebenarnya secara santun dengan bukti pendukung, menjelaskan risiko hukum dan administrasi bila laporan dimanipulasi, serta mengusulkan rencana percepatan untuk mengejar target",score:5},
+               {text:"Menuruti perintah atasan karena beliau bertanggung jawab",score:1},
+               {text:"Menolak tanpa penjelasan lalu tetap bekerja seperti biasa",score:2},
+               {text:"Menaikkan angka sedikit saja agar terlihat wajar",score:1},
+               {text:"Menyampaikan data sebenarnya kepada atasan dan menyerahkan keputusan kepadanya",score:4}],
+      pembahasan:"Integritas laporan tidak dikompromikan. Jawaban terbaik menyampaikan fakta dan menawarkan solusi konstruktif."},
+    { category:'TKP', question:"Setelah laporan dikirim kepada pimpinan, Anda menyadari ada kesalahan input data pada salah satu tabel yang dapat memengaruhi keputusan. Sikap Anda...",
+      options:[{text:"Segera menyampaikan kesalahan kepada atasan, mengirim laporan revisi yang telah diverifikasi, dan menyusun pengecekan ganda agar tidak terulang",score:5},
+               {text:"Membiarkan karena belum ada yang menyadari",score:1},
+               {text:"Memperbaiki diam-diam pada berkas asli tanpa memberi tahu siapa pun",score:2},
+               {text:"Menunggu sampai ada yang menyadari kesalahan tersebut",score:1},
+               {text:"Segera menyampaikan kesalahan kepada atasan dan mengirim revisi",score:4}],
+      pembahasan:"Profesionalisme berarti bertanggung jawab atas kesalahan dan mencegah pengulangan."},
+    { category:'TKP', question:"Dalam satu hari Anda menerima dua tugas mendesak dengan tenggat yang sama dari dua atasan berbeda, dan keduanya tidak dapat selesai bersamaan. Sikap Anda...",
+      options:[{text:"Menyusun estimasi waktu kedua tugas, meminta atasan menyepakati prioritas atau tambahan sumber daya, dan mengomunikasikan jadwal penyelesaian kepada kedua pihak",score:5},
+               {text:"Mengerjakan salah satu tugas yang paling Anda sukai",score:1},
+               {text:"Mengerjakan keduanya sekaligus dengan kualitas seadanya",score:2},
+               {text:"Meminta rekan mengerjakan salah satu tugas tanpa penjelasan",score:2},
+               {text:"Meminta atasan menentukan prioritas kedua tugas",score:4}],
+      pembahasan:"Manajemen beban kerja dilakukan dengan transparansi, kesepakatan prioritas, dan komunikasi."},
+    { category:'TKP', question:"Sebuah vendor mitra memberi Anda dua tiket wisata keluarga menjelang penandatanganan kontrak proyek yang Anda evaluasi. Sikap Anda...",
+      options:[{text:"Menolak dengan sopan, melaporkan pemberian itu kepada atasan atau unit pengendali gratifikasi, dan tetap menjaga objektivitas evaluasi",score:5},
+               {text:"Menerima karena tidak ada hubungannya dengan penilaian Anda",score:1},
+               {text:"Menerima tiket lalu mengembalikannya setelah kontrak ditandatangani",score:2},
+               {text:"Menolak dengan sopan tanpa melapor kepada siapa pun",score:4},
+               {text:"Menyarankan vendor memberikan tiket itu kepada orang lain",score:3}],
+      pembahasan:"Pemberian dari pihak yang berkepentingan berpotensi menimbulkan benturan kepentingan. Menolak dan melapor (5) menjaga integritas."},
+    { category:'TKP', question:"Rekan kerja meminta Anda menandatangani daftar hadir untuknya karena ia terlambat datang dan tidak ingin dipotong tunjangan. Sikap Anda...",
+      options:[{text:"Menolak dengan tegas, menjelaskan bahwa hal itu pemalsuan kehadiran, menyarankan ia melapor apa adanya, dan melapor kepada atasan bila diminta lagi",score:5},
+               {text:"Menuruti karena rekan itu sering membantu Anda",score:1},
+               {text:"Menolak dengan mengatakan sedang sibuk",score:3},
+               {text:"Menolak dengan tegas dan menjelaskan alasannya",score:4},
+               {text:"Menuruti sekali ini saja dengan syarat tidak diulang",score:1}],
+      pembahasan:"Kedisiplinan dan kejujuran tidak bisa dikompromikan. Menolak dengan alasan sibuk (3) tidak menyelesaikan akar masalah."},
+    { category:'TKP', question:"Anda ditugaskan mengerjakan analisis statistik lanjutan yang berada di luar keahlian Anda, dengan tenggat dua minggu. Sikap Anda...",
+      options:[{text:"Menyampaikan keterbatasan kepada atasan, mempelajari metode secara mandiri, berkonsultasi dengan ahli di unit lain, dan menyusun rencana kerja bertahap untuk menyelesaikan tepat waktu",score:5},
+               {text:"Menolak tugas karena bukan keahlian Anda",score:2},
+               {text:"Mengerjakan seadanya tanpa memberi tahu keterbatasan",score:1},
+               {text:"Meminta rekan mengerjakan seluruhnya",score:2},
+               {text:"Mempelajari metode secara mandiri sampai tugas selesai",score:4}],
+      pembahasan:"Profesional mengakui batas kemampuan, belajar, dan mencari dukungan. Bekerja mandiri tanpa berkonsultasi (4) kurang optimal dibandingkan kombinasi belajar dan konsultasi."},
+    { category:'TKP', question:"Di depan seluruh anggota tim, atasan mengkritik keras hasil kerja Anda, dan sebagian kritik terasa tidak adil. Sikap Anda...",
+      options:[{text:"Mendengarkan tanpa memotong, mencatat poin yang valid, kemudian meminta waktu bicara secara pribadi untuk menjelaskan data dan perbaikan yang akan dilakukan",score:5},
+               {text:"Membantah kritik itu saat itu juga di depan tim",score:1},
+               {text:"Diam dan memendam kekesalan hingga kualitas kerja menurun",score:2},
+               {text:"Mengeluh kepada rekan mengenai sikap atasan",score:2},
+               {text:"Menerima kritik dan berjanji memperbaiki hasil kerja",score:4}],
+      pembahasan:"Pengendalian diri dan sikap terbuka terhadap kritik ditunjukkan dengan mendengarkan dan berdialog secara profesional."},
+    { category:'TKP', question:"Anda menemukan indikasi bahwa anggaran suatu kegiatan digelembungkan (mark-up) atas arahan atasan langsung Anda. Sikap Anda...",
+      options:[{text:"Mengumpulkan bukti secara sah, melaporkan melalui saluran pelaporan pelanggaran atau inspektorat, dan menjaga kerahasiaan pelaporan serta tidak ikut menandatangani dokumen bermasalah",score:5},
+               {text:"Mengikuti arahan atasan karena Anda hanya bawahan",score:1},
+               {text:"Membicarakannya dengan rekan-rekan di luar jam kerja tanpa melapor",score:2},
+               {text:"Menegur atasan secara pribadi lalu melupakan masalahnya",score:3},
+               {text:"Melaporkan kepada atasan yang lebih tinggi tanpa bukti pendukung",score:4}],
+      pembahasan:"Indikasi korupsi dilaporkan melalui mekanisme resmi dengan bukti dan tanpa ikut serta. Melapor tanpa bukti (4) kurang kuat."},
+    { category:'TKP', question:"Anda diminta bekerja pada akhir pekan untuk menyelesaikan laporan mendadak, padahal Anda telah berjanji menghadiri acara keluarga penting. Sikap Anda...",
+      options:[{text:"Menjelaskan kondisi kepada atasan, menawarkan menyelesaikan bagian paling mendesak dari rumah atau sebelum acara, dan mengatur pembagian tugas agar laporan tetap selesai tepat waktu",score:5},
+               {text:"Menolak tanpa penjelasan karena itu hari libur",score:1},
+               {text:"Membatalkan acara keluarga tanpa berdiskusi",score:3},
+               {text:"Menerima tugas tetapi mengerjakannya seadanya",score:1},
+               {text:"Menjelaskan kondisi kepada atasan dan meminta pengertian",score:4}],
+      pembahasan:"Komitmen kerja dan keluarga diseimbangkan lewat komunikasi dan solusi kreatif."},
+    { category:'TKP', question:"Anda ditawari promosi jabatan yang mengharuskan pindah kota, sementara ada proyek penting yang belum selesai dan akan sulit dilanjutkan orang lain. Sikap Anda...",
+      options:[{text:"Menyusun serah terima yang rinci dan pendampingan penerus, mengomunikasikan jadwal kepada atasan, dan memastikan proyek berjalan sebelum pindah",score:5},
+               {text:"Menolak promosi karena proyek lebih penting",score:2},
+               {text:"Segera pindah dan meninggalkan proyek begitu saja",score:1},
+               {text:"Menyerahkan proyek kepada rekan tanpa dokumentasi",score:2},
+               {text:"Menyerahkan proyek kepada penerus dengan dokumen ringkas",score:4}],
+      pembahasan:"Profesionalisme mencakup kesinambungan pekerjaan: serah terima terencana, pendampingan, dan komunikasi."},
+    // Anti Radikalisme
+    { category:'TKP', question:"Seorang rekan di kantor sering membagikan konten yang mencela pemerintah dan mengajak menolak hormat kepada bendera dengan alasan ideologis. Sikap Anda...",
+      options:[{text:"Mengajaknya berdiskusi santun tentang makna bendera dan Pancasila dengan data, mengingatkan kewajiban ASN, dan melaporkan kepada atasan bila ajakan tersebut terus berlanjut",score:5},
+               {text:"Membiarkan karena setiap orang bebas berpendapat",score:1},
+               {text:"Ikut membagikan konten agar tidak dianggap berbeda",score:1},
+               {text:"Menjauhinya tanpa berbicara",score:2},
+               {text:"Menegurnya tanpa memberi penjelasan lebih lanjut",score:3}],
+      pembahasan:"Pendekatan persuasif berbasis dialog, penegasan kewajiban ASN, dan eskalasi bila perlu adalah langkah efektif. Membiarkan (1) berisiko menyebarkan paham antikebangsaan."},
+    { category:'TKP', question:"Seorang teman mengajak Anda ikut kelompok studi yang menolak Pancasila dan menyerukan pergantian bentuk negara. Sikap Anda...",
+      options:[{text:"Menolak ajakan dengan sopan, menyampaikan alasan kebangsaan Anda, mengajak teman berdiskusi di forum terbuka yang lebih beragam, dan melapor kepada pihak berwenang bila ada indikasi ajakan yang berbahaya",score:5},
+               {text:"Ikut hadir sekali untuk mencari tahu",score:2},
+               {text:"Menolak ajakan tanpa berkomentar",score:3},
+               {text:"Menerima ajakan karena tidak enak menolak",score:1},
+               {text:"Menolak ajakan dan menyampaikan alasan kebangsaan Anda",score:4}],
+      pembahasan:"Menolak dengan sikap jelas, mengajak dialog, dan waspada terhadap ajakan berbahaya menjaga diri sekaligus lingkungan."},
+    { category:'TKP', question:"Bawahan Anda mengunggah ujaran kebencian terhadap kelompok agama tertentu di akun media sosial pribadinya. Sikap Anda...",
+      options:[{text:"Memanggilnya secara pribadi, menjelaskan dampak hukum dan etik ujaran kebencian, meminta unggahan dihapus dan klarifikasi, serta melaporkan ke unit kepegawaian bila tetap berulang",score:5},
+               {text:"Mengabaikannya karena itu akun pribadi",score:1},
+               {text:"Menegurnya di forum rapat agar menjadi pelajaran bagi semua",score:2},
+               {text:"Meminta unggahan dihapus tanpa memberi penjelasan",score:3},
+               {text:"Memanggilnya secara pribadi dan menasihati agar tidak mengulangi",score:4}],
+      pembahasan:"Pimpinan wajib membina dengan tegas dan proporsional. Menegur di forum (2) mempermalukan; mengabaikan (1) melanggar tanggung jawab pengawasan."},
+    { category:'TKP', question:"Keluarga seorang warga di lingkungan Anda cemas karena anggota keluarganya mulai mengurung diri, menjauhi lingkungan, dan mempercayai ajaran yang menolak sesama warga berbeda keyakinan. Sikap Anda...",
+      options:[{text:"Mendengarkan keluarga dengan empati, mengajak tokoh masyarakat dan tokoh agama untuk melakukan pendekatan dialogis, serta menghubungkan keluarga dengan lembaga pendampingan yang berwenang",score:5},
+               {text:"Menyarankan keluarga mengusir anggota tersebut dari rumah",score:1},
+               {text:"Menyebarkan kabar ini kepada seluruh warga agar waspada",score:1},
+               {text:"Mengabaikan karena merupakan urusan keluarga",score:2},
+               {text:"Menyarankan keluarga berbicara baik-baik dengan anggota tersebut",score:4}],
+      pembahasan:"Penanganan paparan paham ekstrem dilakukan dengan pendekatan empatik, dialogis, dan melibatkan pihak berwenang tanpa stigmatisasi."},
+    { category:'TKP', question:"Dalam seminar kebangsaan yang Anda selenggarakan, beberapa peserta menolak berdialog dan mengganggu jalannya acara dengan menyatakan bahwa semua pihak yang berbeda pandangan adalah musuh. Sikap Anda...",
+      options:[{text:"Menenangkan situasi dengan tegas dan sopan, memberi kesempatan bicara sesuai tata tertib, meluruskan pernyataan dengan argumen, dan memastikan keamanan peserta bila situasi memanas",score:5},
+               {text:"Menghentikan seminar dan membubarkan peserta",score:2},
+               {text:"Membiarkan peserta tersebut sampai kelelahan",score:2},
+               {text:"Mengusir peserta itu tanpa peringatan",score:1},
+               {text:"Meminta peserta yang mengganggu tenang lalu melanjutkan acara",score:4}],
+      pembahasan:"Ruang dialog harus dijaga dengan tata tertib, argumentasi, dan keamanan. Membubarkan atau mengusir tanpa peringatan (1, 2) mematikan dialog."},
+    { category:'TKP', question:"Anda menerima permintaan sumbangan dari sebuah organisasi yang tidak jelas legalitasnya untuk 'perjuangan membela agama', disertai ajakan menyebarkan pamflet ke rekan-rekan kantor. Sikap Anda...",
+      options:[{text:"Memeriksa legalitas dan tujuan organisasi melalui sumber resmi, tidak menyebarkan pamflet, dan melaporkan kepada pihak berwenang jika ditemukan indikasi penyimpangan",score:5},
+               {text:"Menyumbang dan menyebarkan pamflet karena tujuannya terlihat baik",score:1},
+               {text:"Menyumbang tanpa menyebarkan pamflet",score:2},
+               {text:"Menolak tanpa memeriksa lebih lanjut",score:3},
+               {text:"Memeriksa legalitas organisasi lalu memutuskan sendiri untuk menyumbang atau tidak",score:4}],
+      pembahasan:"Kehati-hatian terhadap organisasi yang tidak jelas legalitasnya dan pelaporan bila ada indikasi penyimpangan mencegah penyalahgunaan sumbangan untuk kepentingan radikal."},
+    ];
+
+    let fullQuizData = [];
+
+    function buildFullQuiz() {
+        const resultData = JSON.parse(JSON.stringify(masterHotsData));
+        resultData.forEach((q) => {
+            if (q.category === 'TKP') {
+                const correctAnswerObject = q.options.find(opt => opt.score === 5);
+                if (correctAnswerObject) q.answer = correctAnswerObject.text;
+                shuffleArray(q.options);
+            } else {
+                shuffleArray(q.options);
+            }
+        });
+        return resultData;
+    }
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    let currentQuestionIndex = 0;
+    let userAnswers = [];
+    let timerInterval;
+    let timeLeft = 100 * 60;
+
+    const infoPage = document.getElementById('info-page');
+    const examContainer = document.getElementById('exam-container');
+    const resultPage = document.getElementById('result-page');
+
+    document.getElementById('btn-mulai-ujian-sekarang').addEventListener('click', () => {
+        const inputNama = document.getElementById('input-nama-peserta');
+        let namaPeserta = (inputNama && inputNama.value.trim()) ? inputNama.value.trim() : 'Peserta';
+        document.querySelectorAll('.user-name-placeholder').forEach(el => { el.textContent = namaPeserta; });
+        infoPage.classList.add('hidden');
+        examContainer.classList.remove('hidden');
+        startQuiz();
+    });
+
+    function startQuiz() {
+        fullQuizData = buildFullQuiz();
+        userAnswers = new Array(fullQuizData.length).fill(null);
+        currentQuestionIndex = 0;
+        timeLeft = 100 * 60;
+        populateNavGridBkn();
+        loadQuestion(currentQuestionIndex);
+        updateHeaderProgress();
+        startTimer();
+    }
+
+    function populateNavGridBkn() {
+        const grid = document.getElementById('nav-grid-bkn');
+        grid.innerHTML = '';
+        for (let i = 0; i < fullQuizData.length; i++) {
+            const btn = document.createElement('button');
+            btn.textContent = i + 1;
+            btn.classList.add('nav-btn-bkn');
+            btn.id = `nav-btn-${i}`;
+            btn.addEventListener('click', () => loadQuestion(i));
+            grid.appendChild(btn);
+        }
+    }
+
+    function updateNavGridStyles() {
+        for (let i = 0; i < fullQuizData.length; i++) {
+            const btn = document.getElementById(`nav-btn-${i}`);
+            if (btn) {
+                btn.classList.remove('answered', 'current');
+                if (userAnswers[i] !== null) btn.classList.add('answered');
+                if (i === currentQuestionIndex) {
+                    btn.classList.add('current');
+                    btn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+            }
+        }
+    }
+
+    function loadQuestion(index) {
+        currentQuestionIndex = index;
+        const q = fullQuizData[index];
+        document.getElementById('soal-number-title').textContent = `Soal ${index + 1} dari ${fullQuizData.length}`;
+
+        const badge = document.getElementById('soal-category-badge');
+        if (q.category === 'TWK') { badge.textContent = 'Tes Wawasan Kebangsaan'; badge.className = "bg-violet-600 text-white px-3 py-1 rounded-full text-xs font-bold inline-block"; }
+        else if (q.category === 'TIU') { badge.textContent = 'Tes Intelegensia Umum'; badge.className = "bg-sky-600 text-white px-3 py-1 rounded-full text-xs font-bold inline-block"; }
+        else { badge.textContent = 'Tes Karakteristik Pribadi'; badge.className = "bg-amber-600 text-white px-3 py-1 rounded-full text-xs font-bold inline-block"; }
+
+        document.getElementById('question-text').innerHTML = q.question;
+
+        const optContainer = document.getElementById('options-container');
+        optContainer.innerHTML = '';
+        const optionLetters = ['A', 'B', 'C', 'D', 'E'];
+        const optionsData = (q.category === 'TKP') ? q.options.map(o => o.text) : q.options;
+
+        optionsData.forEach((optText, i) => {
+            const isSelected = userAnswers[index] === optText;
+            const div = document.createElement('div');
+            div.className = `option-item ${isSelected ? 'selected' : ''}`;
+            div.innerHTML = `
+                <input type="radio" name="q-opt" value="${i}" ${isSelected ? 'checked' : ''}>
+                <div class="option-letter">${optionLetters[i]}</div>
+                <div class="option-text">${optText}</div>
+            `;
+            div.addEventListener('click', () => {
+                document.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+                div.classList.add('selected');
+                userAnswers[currentQuestionIndex] = optText;
+                updateNavGridStyles();
+                updateHeaderProgress();
+            });
+            optContainer.appendChild(div);
+        });
+
+        updateNavGridStyles();
+    }
+
+    function updateHeaderProgress() {
+        const answeredCount = userAnswers.filter(a => a !== null).length;
+        document.getElementById('dijawab-count-header').textContent = answeredCount;
+        document.getElementById('progress-fill').style.width = `${(answeredCount / fullQuizData.length) * 100}%`;
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                showCustomAlert("WAKTU HABIS!", "Ujian ditutup sistem. Lembar jawaban Anda telah tersimpan.");
+                finishQuiz();
+                return;
+            }
+            timeLeft--;
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('timer-bkn-text').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    document.getElementById('btn-simpan').addEventListener('click', () => {
+        if (userAnswers[currentQuestionIndex] === null) {
+            showCustomAlert("⚠️ BELUM MENJAWAB", "Silakan pilih salah satu jawaban terlebih dahulu untuk menyimpan dan melanjutkan ke soal berikutnya. Jika ingin melewati soal ini tanpa menjawab, gunakan tombol \"Lewati Soal Ini\".");
+            return;
+        }
+        if (currentQuestionIndex < fullQuizData.length - 1) loadQuestion(currentQuestionIndex + 1);
+        else showCustomConfirm();
+    });
+
+    document.getElementById('btn-lewatkan').addEventListener('click', () => {
+        if (currentQuestionIndex < fullQuizData.length - 1) loadQuestion(currentQuestionIndex + 1);
+    });
+
+    document.getElementById('finish-btn-header').addEventListener('click', () => showCustomConfirm());
+
+    const customAlert = document.getElementById('custom-alert');
+    function showCustomAlert(title, message) {
+        document.getElementById('unanswered-count').textContent = title;
+        document.getElementById('custom-alert-message').textContent = message;
+        document.getElementById('custom-alert-buttons').innerHTML = `<button id="alert-ok" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold">Mengerti</button>`;
+        customAlert.classList.remove('hidden');
+        document.getElementById('alert-ok').onclick = document.getElementById('close-alert-btn').onclick = () => customAlert.classList.add('hidden');
+    }
+
+    function showCustomConfirm() {
+        const empty = userAnswers.filter(a => a === null).length;
+        document.getElementById('unanswered-count').textContent = empty > 0 ? `⚠️ PERINGATAN: ${empty} SOAL KOSONG!` : `✅ SEMUA SOAL TERJAWAB!`;
+        document.getElementById('unanswered-count').className = empty > 0 ? "text-red-600 font-black mb-2" : "text-emerald-600 font-black mb-2";
+        document.getElementById('custom-alert-message').textContent = "Yakin akhiri simulasi? Skor akan langsung dikalkulasi.";
+        document.getElementById('custom-alert-buttons').innerHTML = `
+            <button id="btn-batal" class="bg-slate-200 text-slate-800 px-5 py-2.5 rounded-lg font-bold">Cek Kembali</button>
+            <button id="btn-yakin" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg font-bold shadow-lg">Ya, Akhiri Ujian</button>
+        `;
+        customAlert.classList.remove('hidden');
+        document.getElementById('btn-yakin').onclick = () => { customAlert.classList.add('hidden'); finishQuiz(); };
+        document.getElementById('btn-batal').onclick = document.getElementById('close-alert-btn').onclick = () => customAlert.classList.add('hidden');
+    }
+
+    function finishQuiz() {
+        clearInterval(timerInterval);
+        let twkScore = 0, tiuScore = 0, tkpScore = 0;
+
+        fullQuizData.forEach((q, i) => {
+            const ans = userAnswers[i];
+            if (ans) {
+                if (q.category === 'TWK' || q.category === 'TIU') {
+                    if (ans === q.answer) { q.category === 'TWK' ? twkScore += 5 : tiuScore += 5; }
+                } else if (q.category === 'TKP') {
+                    const originalQ = masterHotsData.find(mq => mq.question === q.question);
+                    const optMatch = originalQ.options.find(o => o.text === ans);
+                    if (optMatch) tkpScore += optMatch.score;
+                }
+            }
+        });
+
+        const total = twkScore + tiuScore + tkpScore;
+        const passTWK = twkScore >= 65, passTIU = tiuScore >= 80, passTKP = tkpScore >= 166;
+        const isLulus = passTWK && passTIU && passTKP;
+
+        document.getElementById('app-total-score').textContent = total;
+
+        setTimeout(() => {
+            document.getElementById('bar-twk').style.width = `${Math.min((twkScore/150)*100, 100)}%`;
+            document.getElementById('bar-tiu').style.width = `${Math.min((tiuScore/175)*100, 100)}%`;
+            document.getElementById('bar-tkp').style.width = `${Math.min((tkpScore/225)*100, 100)}%`;
+        }, 300);
+
+        document.getElementById('app-score-twk').textContent = twkScore;
+        document.getElementById('app-status-twk').textContent = passTWK ? "✓ AMAN" : "✗ GAGAL";
+        document.getElementById('app-status-twk').className = passTWK ? "text-[11px] bg-violet-200 text-violet-800 px-2 py-0.5 rounded font-black" : "text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-black";
+
+        document.getElementById('app-score-tiu').textContent = tiuScore;
+        document.getElementById('app-status-tiu').textContent = passTIU ? "✓ AMAN" : "✗ GAGAL";
+        document.getElementById('app-status-tiu').className = passTIU ? "text-[11px] bg-sky-200 text-sky-800 px-2 py-0.5 rounded font-black" : "text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-black";
+
+        document.getElementById('app-score-tkp').textContent = tkpScore;
+        document.getElementById('app-status-tkp').textContent = passTKP ? "✓ AMAN" : "✗ GAGAL";
+        document.getElementById('app-status-tkp').className = passTKP ? "text-[11px] bg-amber-200 text-amber-800 px-2 py-0.5 rounded font-black" : "text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-black";
+
+        const badge = document.getElementById('app-overall-badge');
+        badge.textContent = isLulus ? "🎉 MEMENUHI AMBANG BATAS" : "⚠️ BELUM MEMENUHI AMBANG BATAS";
+        badge.className = isLulus
+            ? "px-4 py-2 rounded-full text-xs font-black tracking-wide uppercase text-center w-full bg-emerald-100 text-emerald-800 border-2 border-emerald-300 shadow-sm"
+            : "px-4 py-2 rounded-full text-xs font-black tracking-wide uppercase text-center w-full bg-red-100 text-red-800 border-2 border-red-300 shadow-sm";
+
+        examContainer.classList.add('hidden');
+        resultPage.classList.remove('hidden');
+        window.scrollTo(0,0);
+        renderExplanation('all');
+    }
+
+    function getCorrectOptionLetter(q) {
+        const correctIndex = q.category === 'TKP'
+            ? q.options.findIndex(opt => opt.score === 5)
+            : q.options.findIndex(opt => opt === q.answer);
+        return correctIndex >= 0 ? String.fromCharCode(65 + correctIndex) : '-';
+    }
+
+    function renderAnswerKey() {
+        const keyHTML = fullQuizData.map((q, idx) => `
+            <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-center shadow-sm">
+                <div class="text-[10px] text-slate-500 font-bold">${idx + 1}</div>
+                <div class="text-lg font-black text-emerald-700">${getCorrectOptionLetter(q)}</div>
+            </div>
+        `).join('');
+
+        return `
+            <div class="mb-6 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <div>
+                        <h4 class="font-black text-slate-800">Kunci Jawaban — Sesi Ini</h4>
+                        <p class="text-xs text-slate-500">Posisi jawaban diacak setiap sesi.</p>
+                    </div>
+                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">${fullQuizData.length} Soal</div>
+                </div>
+                <div class="grid grid-cols-5 sm:grid-cols-10 md:grid-cols-15 gap-2">${keyHTML}</div>
+            </div>
+        `;
+    }
+
+    function renderExplanation(filterType) {
+        const list = document.getElementById('explanation-feed-list');
+        list.innerHTML = '';
+        let displayData = fullQuizData;
+
+        displayData.forEach((q, idx) => {
+            const ans = userAnswers[idx];
+            const oriQ = masterHotsData.find(mq => mq.question === q.question);
+
+            let isBenar = false, skorTkp = 0;
+            if (q.category === 'TKP') {
+                const o = oriQ.options.find(op => op.text === ans);
+                if (o) skorTkp = o.score;
+                isBenar = skorTkp === 5;
+            } else {
+                isBenar = ans === q.answer;
+            }
+
+            if (filterType === 'correct' && !isBenar) return;
+            if (filterType === 'incorrect' && isBenar) return;
+            if (filterType === 'twk' && q.category !== 'TWK') return;
+            if (filterType === 'tiu' && q.category !== 'TIU') return;
+            if (filterType === 'tkp' && q.category !== 'TKP') return;
+
+            const card = document.createElement('div');
+            card.className = `p-5 md:p-6 rounded-2xl border bg-white shadow-sm space-y-4 ${ans === null ? 'border-l-4 border-l-slate-400' : isBenar ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-red-500'}`;
+
+            let badge = ans === null ? `<span class="bg-slate-100 text-slate-500 px-3 py-1 rounded-full text-xs font-black uppercase">Kosong (0)</span>`
+                      : q.category === 'TKP' ? `<span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-black uppercase">Skor: ${skorTkp}/5</span>`
+                      : isBenar ? `<span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-black uppercase">Benar (+5)</span>`
+                      : `<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-black uppercase">Salah (0)</span>`;
+
+            let optionsHTML = '<div class="space-y-2.5 mt-3">';
+            const optionLetters = ['A', 'B', 'C', 'D', 'E'];
+
+            if (q.category === 'TKP') {
+                const maxScore = 5;
+                q.options.forEach((opt, oIdx) => {
+                    const isSelected = (ans === opt.text);
+                    const isCorrect = (opt.score === maxScore);
+                    let optClass = "border-slate-200 bg-white text-slate-700";
+                    let badgeHTML = `<span class="ml-auto text-[11px] font-semibold bg-slate-100 px-2.5 py-1 rounded-full text-slate-500">Skor: ${opt.score}</span>`;
+                    if (isCorrect) { optClass = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold shadow-sm"; badgeHTML = `<span class="ml-auto text-[11px] font-extrabold bg-emerald-200 px-2.5 py-1 rounded-full text-emerald-800 flex items-center gap-1">✓ Kunci (Skor 5)</span>`; }
+                    if (isSelected) {
+                        if (isCorrect) { optClass = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold shadow-sm ring-2 ring-emerald-400"; badgeHTML = `<span class="ml-auto text-[11px] font-extrabold bg-emerald-200 px-2.5 py-1 rounded-full text-emerald-800 flex items-center gap-1">✓ Pilihan Anda (Skor 5)</span>`; }
+                        else { optClass = "border-red-500 bg-red-50 text-red-950 font-semibold shadow-sm ring-2 ring-red-400"; badgeHTML = `<span class="ml-auto text-[11px] font-extrabold bg-red-200 px-2.5 py-1 rounded-full text-red-800 flex items-center gap-1">✗ Pilihan Anda (Skor ${opt.score})</span>`; }
+                    }
+                    optionsHTML += `<div class="flex items-start md:items-center p-3 border rounded-xl text-sm transition-all ${optClass}"><div class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold mr-3 shrink-0">${optionLetters[oIdx]}</div><div class="flex-grow pr-2 leading-relaxed text-slate-800">${opt.text}</div>${badgeHTML}</div>`;
+                });
+            } else {
+                q.options.forEach((optStr, oIdx) => {
+                    const isSelected = (ans === optStr);
+                    const isCorrect = (optStr === q.answer);
+                    let optClass = "border-slate-200 bg-white text-slate-700";
+                    let badgeHTML = "";
+                    if (isCorrect) { optClass = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold shadow-sm"; badgeHTML = `<span class="ml-auto text-[11px] font-extrabold bg-emerald-200 px-2.5 py-1 rounded-full text-emerald-800 flex items-center gap-1">✓ Kunci Jawaban</span>`; }
+                    if (isSelected) {
+                        if (isCorrect) { optClass = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold shadow-sm ring-2 ring-emerald-400"; badgeHTML = `<span class="ml-auto text-[11px] font-extrabold bg-emerald-200 px-2.5 py-1 rounded-full text-emerald-800 flex items-center gap-1">✓ Pilihan Anda (Benar)</span>`; }
+                        else { optClass = "border-red-500 bg-red-50 text-red-950 font-semibold shadow-sm ring-2 ring-red-400"; badgeHTML = `<span class="ml-auto text-[11px] font-extrabold bg-red-200 px-2.5 py-1 rounded-full text-red-800 flex items-center gap-1">✗ Pilihan Anda (Salah)</span>`; }
+                    }
+                    optionsHTML += `<div class="flex items-start md:items-center p-3 border rounded-xl text-sm transition-all ${optClass}"><div class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold mr-3 shrink-0">${optionLetters[oIdx]}</div><div class="flex-grow pr-2 leading-relaxed text-slate-800">${optStr}</div>${badgeHTML}</div>`;
+                });
+            }
+
+            if (ans === null) {
+                optionsHTML += `<div class="p-3 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl mt-2 text-center italic border border-dashed border-slate-200">⚠️ Anda Melewatkan Soal Ini (Tidak Menjawab / Kosong)</div>`;
+            }
+            optionsHTML += '</div>';
+
+            card.innerHTML = `
+                <div class="flex justify-between items-center border-b pb-3 border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-slate-400">#${idx+1}</span>
+                        <span class="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">${q.category}</span>
+                    </div>
+                    ${badge}
+                </div>
+                <div class="text-slate-800 font-medium text-[15px] leading-relaxed">${q.question}</div>
+                <div class="space-y-2 mt-3">
+                    <div class="text-xs font-bold text-slate-400 uppercase">Pilihan Ganda & Analisis:</div>
+                    ${optionsHTML}
+                </div>
+                <div class="mt-4 p-4 md:p-5 bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-600 rounded-r-xl">
+                    <div class="flex items-center gap-1.5 text-blue-800 font-black text-sm uppercase tracking-wider mb-2">💡 Kupas Tuntas HOTS</div>
+                    <p class="text-slate-700 text-sm leading-relaxed text-justify">${oriQ.pembahasan}</p>
+                </div>
+            `;
+            list.appendChild(card);
+        });
+
+        // Kunci jawaban ditampilkan setelah seluruh pembahasan selesai.
+        list.insertAdjacentHTML('beforeend', renderAnswerKey());
+    }
+
+    document.querySelectorAll('#explanation-filters button').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('#explanation-filters button').forEach(b => b.className = 'filter-btn px-4 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50');
+            e.target.className = 'filter-btn active px-4 py-1.5 rounded-lg text-xs font-bold transition bg-[#1e3a8a] text-white';
+            renderExplanation(e.target.dataset.filter);
+        });
+    });
+
+});
+</script>
+</body>
+</html>
